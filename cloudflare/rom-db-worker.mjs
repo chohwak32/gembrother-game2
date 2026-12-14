@@ -410,6 +410,11 @@ export default {
         for (const db of targets) {
           const gamesRes = await db.prepare('SELECT * FROM "games" LIMIT 500').all().catch(function () { return { results: [] }; });
           const thumbsRes = await db.prepare('SELECT * FROM "game_thumbnails" LIMIT 2000').all().catch(function () { return { results: [] }; });
+          const titlesRes = await db.prepare('SELECT * FROM "game_titles" LIMIT 2000').all().catch(function () { return { results: [] }; });
+          const titleOverrideMap = {};
+          for (const tr of (titlesRes && titlesRes.results ? titlesRes.results : [])) {
+            if (tr.game_id && tr.title) titleOverrideMap[String(tr.game_id)] = String(tr.title);
+          }
           for (const tr of (thumbsRes && thumbsRes.results ? thumbsRes.results : [])) {
             if (tr.game_id && tr.url) {
               const k = String(tr.game_id);
@@ -428,7 +433,7 @@ export default {
             const fileName = r.file_name || (r.title ? (r.title + ".bin") : (r.id + ".bin"));
             const mapped = {
               id: r.id,
-              title: r.title || fileName,
+              title: titleOverrideMap[String(r.id)] || (r2Key && titleOverrideMap["r2://" + r2Key]) || r.title || fileName,
               platform: r.platform || inferPlatformFromKey(r2Key || fileName),
               category: r.category || "",
               pageUrl: "db://" + encodeURIComponent(fileName) + "#" + r.id,
@@ -451,8 +456,15 @@ export default {
             }
           }
         }
+        const mergedTitleOverrides = {};
+        for (const db of targets) {
+          const tRes = await db.prepare('SELECT * FROM "game_titles" LIMIT 2000').all().catch(function () { return { results: [] }; });
+          for (const row of (tRes && tRes.results ? tRes.results : [])) {
+            if (row.game_id && row.title) mergedTitleOverrides[String(row.game_id)] = String(row.title);
+          }
+        }
         const games = Array.from(gameMap.values());
-        return json({ ok: true, games: games, customThumbnails: customThumbnails });
+        return json({ ok: true, games: games, customThumbnails: customThumbnails, customTitles: mergedTitleOverrides });
       }
 
       const thumbMatch = path.match(/^\/api\/db\/games\/([^/]+)\/thumbnail$/i);
@@ -462,30 +474,60 @@ export default {
         const body = await request.json().catch(function () { return {}; });
         const nextTitle = body && typeof body.title === "string" ? body.title.trim() : "";
         const r2Key = body && typeof body.r2Key === "string" ? body.r2Key.trim() : "";
+        const pageUrl = body && typeof body.pageUrl === "string" ? body.pageUrl.trim() : "";
+        const platform = body && typeof body.platform === "string" && body.platform.trim() ? body.platform.trim() : "ARCADE";
+        const category = body && typeof body.category === "string" ? body.category.trim() : "";
+        const fileName = body && typeof body.fileName === "string" ? body.fileName.trim() : "";
+        const fileSize = Number(body && body.fileSize ? body.fileSize : 0);
         if (!nextTitle) {
           return json({ ok: false, error: "Title is required." }, 400);
         }
         const targets = getD1Targets(env).map(function (t) { return t.db; }).filter(Boolean);
         let updatedCount = 0;
         let resolvedR2Key = r2Key;
+        const aliasKeys = [gameId];
+        if (pageUrl) aliasKeys.push(pageUrl);
+        if (resolvedR2Key) aliasKeys.push("r2://" + resolvedR2Key);
+
         for (const db of targets) {
-          const upd = await db
+          await db
+            .prepare('CREATE TABLE IF NOT EXISTS "game_titles" (game_id TEXT PRIMARY KEY, title TEXT NOT NULL, updated_at INTEGER)')
+            .run()
+            .catch(function () {});
+          for (const ak of aliasKeys) {
+            await db
+              .prepare('INSERT OR REPLACE INTO "game_titles" (game_id, title, updated_at) VALUES (?, ?, ?)')
+              .bind(ak, nextTitle, Date.now())
+              .run()
+              .catch(function () {});
+          }
+
+          let upd = await db
             .prepare('UPDATE "games" SET title = ? WHERE id = ?')
             .bind(nextTitle, gameId)
             .run()
             .catch(function () { return null; });
-          const changes = upd && upd.meta && typeof upd.meta.changes === "number" ? upd.meta.changes : 0;
+          let changes = upd && upd.meta && typeof upd.meta.changes === "number" ? upd.meta.changes : 0;
+          if (changes === 0 && resolvedR2Key) {
+            const updByKey = await db
+              .prepare('UPDATE "games" SET title = ? WHERE r2_key = ?')
+              .bind(nextTitle, resolvedR2Key)
+              .run()
+              .catch(function () { return null; });
+            changes = updByKey && updByKey.meta && typeof updByKey.meta.changes === "number" ? updByKey.meta.changes : 0;
+          }
           updatedCount += changes;
           if (!resolvedR2Key) {
             const row = await db.prepare('SELECT r2_key FROM "games" WHERE id = ? LIMIT 1').bind(gameId).first().catch(function () { return null; });
             if (row && row.r2_key) resolvedR2Key = String(row.r2_key);
           }
           if (changes === 0) {
-            await db
-              .prepare('INSERT OR REPLACE INTO "games" (id, title, r2_key, created_at) VALUES (?, ?, ?, ?)')
-              .bind(gameId, nextTitle, resolvedR2Key || null, Date.now())
+            const ins = await db
+              .prepare('INSERT OR REPLACE INTO "games" (id, platform, category, title, r2_key, file_name, file_size, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+              .bind(gameId, platform, category || null, nextTitle, resolvedR2Key || null, fileName || null, fileSize, Date.now())
               .run()
-              .catch(function () {});
+              .catch(function () { return null; });
+            if (ins && ins.success !== false) updatedCount += 1;
           }
         }
         if (resolvedR2Key && env && env.ROM_BUCKET) {
@@ -1272,13 +1314,26 @@ export default {
             romUrl: "/api/roms/download?key=" + encodeURIComponent(key)
           };
         });
+        const titleMap = {};
+        const d1List = getD1Targets(env).map(function (t) { return t.db; }).filter(Boolean);
+        for (const db of d1List) {
+          const tRows = await db.prepare('SELECT * FROM "game_titles" LIMIT 2000').all().catch(function () { return { results: [] }; });
+          for (const tr of (tRows && tRows.results ? tRows.results : [])) {
+            if (tr.game_id && tr.title) titleMap[String(tr.game_id)] = String(tr.title);
+          }
+        }
+        const finalObjects = objects.map(function (o) {
+          const safeId = "r2-" + encodeURIComponent(o.key).replace(/[^a-zA-Z0-9_-]/g, "_");
+          const override = titleMap[safeId] || titleMap["r2://" + o.key];
+          return override ? Object.assign({}, o, { title: override }) : o;
+        });
         return json({
           ok: true,
           bucket: "gembrother-rom-storage",
           prefix: usedPrefix,
           truncated: truncated,
-          count: objects.length,
-          objects: objects
+          count: finalObjects.length,
+          objects: finalObjects
         });
       }
 

@@ -238,6 +238,7 @@ export default function App() {
 
       let serverGames: RetroGame[] = [];
       let serverThumbs: Record<string, string> = {};
+      let serverTitles: Record<string, string> = {};
 
       try {
         const res = await fetch('/api/db/games');
@@ -246,15 +247,26 @@ export default function App() {
           if (data.customThumbnails && typeof data.customThumbnails === 'object') {
             serverThumbs = data.customThumbnails;
           }
+          if (data.customTitles && typeof data.customTitles === 'object') {
+            serverTitles = data.customTitles;
+          }
           const records: ServerDbGameRecord[] = Array.isArray(data.games)
             ? data.games
             : [];
-          serverGames = records.map((rec) =>
-            mapServerRecordToRetroGame(rec, serverThumbs)
-          );
+          serverGames = records.map((rec) => {
+            const mapped = mapServerRecordToRetroGame(rec, serverThumbs);
+            const overrideTitle =
+              serverTitles[mapped.id] ||
+              serverTitles[mapped.pageUrl] ||
+              (mapped.localRom?.r2Key ? serverTitles[`r2://${mapped.localRom.r2Key}`] : undefined);
+            return overrideTitle ? { ...mapped, title: overrideTitle } : mapped;
+          });
         }
       } catch (err) {
         dbError = err instanceof Error ? err.message : String(err);
+      }
+      if (Object.keys(serverTitles).length > 0) {
+        setCustomTitles((prev) => ({ ...prev, ...serverTitles }));
       }
 
       if (cancelled) return;
@@ -310,7 +322,7 @@ export default function App() {
             };
             return {
               id: safeId,
-              title: obj.title || obj.fileName,
+              title: serverTitles[safeId] || serverTitles[`r2://${obj.key}`] || obj.title || obj.fileName,
               platform: obj.platform || 'NES',
               category: categoryMap[normPlatform] || 'arcade',
               pageUrl: 'r2://' + encodeURIComponent(obj.key),
@@ -386,9 +398,21 @@ export default function App() {
       setUploadedGames(mergedGamesList);
       setStorageDiag({ r2Count: r2Games.length, r2Error, dbError });
 
+      setFavorites((prev) =>
+        prev.map((g) => {
+          const nextTitle = serverTitles[g.id] || serverTitles[g.pageUrl];
+          return nextTitle ? { ...g, title: nextTitle } : g;
+        })
+      );
+
       setActiveGame((prev) => {
         const updatedThumb = mergedThumbs[prev.id];
-        return updatedThumb ? { ...prev, thumbnail: updatedThumb } : prev;
+        const updatedTitle = serverTitles[prev.id] || serverTitles[prev.pageUrl];
+        return {
+          ...prev,
+          ...(updatedThumb ? { thumbnail: updatedThumb } : {}),
+          ...(updatedTitle ? { title: updatedTitle } : {}),
+        };
       });
 
       setIsDbLoading(false);
@@ -480,8 +504,24 @@ export default function App() {
     if (!trimmed) return;
 
     const targetGame =
-      uploadedGames.find((g) => g.id === gameId) ||
-      favorites.find((g) => g.id === gameId);
+      uploadedGames.find((g) => g.id === gameId || g.pageUrl === gameId) ||
+      favorites.find((g) => g.id === gameId || g.pageUrl === gameId) ||
+      FEATURED_GAMES.find((g) => g.id === gameId || g.pageUrl === gameId);
+
+    const r2Key =
+      targetGame?.localRom?.r2Key ||
+      (() => {
+        const u = targetGame?.localRom?.blobUrl || '';
+        const m = u.match(/[?&]key=([^&]+)/);
+        return m ? decodeURIComponent(m[1]) : undefined;
+      })();
+
+    setCustomTitles((prev) => {
+      const next = { ...prev, [gameId]: trimmed };
+      if (targetGame?.pageUrl) next[targetGame.pageUrl] = trimmed;
+      if (r2Key) next[`r2://${r2Key}`] = trimmed;
+      return next;
+    });
 
     setUploadedGames((prev) =>
       prev.map((g) => (g.id === gameId ? { ...g, title: trimmed } : g))
@@ -497,7 +537,15 @@ export default function App() {
       await fetch(`/api/db/games/${encodeURIComponent(gameId)}/title`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: trimmed, r2Key: targetGame?.localRom?.r2Key || undefined }),
+        body: JSON.stringify({
+          title: trimmed,
+          r2Key,
+          pageUrl: targetGame?.pageUrl,
+          platform: targetGame?.platform || 'ARCADE',
+          category: targetGame?.category || '',
+          fileName: targetGame?.localRom?.fileName || '',
+          fileSize: targetGame?.localRom?.fileSize || 0,
+        }),
       });
     } catch {
       // Ignore network errors in client-only mode
@@ -888,6 +936,7 @@ export default function App() {
           onAdminAuthChange={handleAdminAuthChange}
           uploadedGames={uploadedGames}
           customThumbnails={customThumbnails}
+          customTitles={customTitles}
           activeGameId={activeGame.id}
           isDbLoading={isDbLoading}
           onUploadRomGame={handleUploadRomGame}

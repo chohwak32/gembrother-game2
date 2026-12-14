@@ -23,6 +23,7 @@ interface CartridgeCatalogProps {
   uploadedGames: RetroGame[];
   preferredTab?: CatalogTab;
   customThumbnails: Record<string, string>;
+  customTitles?: Record<string, string>;
   onSelectGame: (game: RetroGame, autoPlay: boolean) => void;
   onToggleFavorite: (game: RetroGame) => void;
   onUpdateGameThumbnail: (gameId: string, newThumbnail: string | undefined) => void;
@@ -59,6 +60,7 @@ export function CartridgeCatalog({
   uploadedGames,
   preferredTab,
   customThumbnails,
+  customTitles = {},
   onSelectGame,
   onToggleFavorite,
   onUpdateGameThumbnail,
@@ -544,7 +546,7 @@ export function CartridgeCatalog({
                     <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#0F1115]">
                       <button
                         type="button"
-                        onClick={() => onSelectGame(game, true)}
+                        onClick={() => onSelectGame({ ...game, title: customTitles[game.id] ?? customTitles[game.pageUrl] ?? game.title }, true)}
                         className="h-full w-full block text-left cursor-pointer"
                         aria-label={`${game.title} 바로 실행`}
                       >
@@ -645,7 +647,7 @@ export function CartridgeCatalog({
                         ) : (
                           <div className="mt-1.5 flex items-start justify-between gap-1.5">
                             <h3 className="line-clamp-2 text-sm font-semibold text-white">
-                              {game.title}
+                              {customTitles[game.id] ?? customTitles[game.pageUrl] ?? game.title}
                             </h3>
                             {isAdmin && onRenameGame && (
                               <button
@@ -653,7 +655,7 @@ export function CartridgeCatalog({
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   setRenamingGameId(game.id);
-                                  setRenameDraft(game.title);
+                                  setRenameDraft(customTitles[game.id] ?? customTitles[game.pageUrl] ?? game.title);
                                 }}
                                 title="게임 이름 변경"
                                 className="shrink-0 rounded border border-white/15 bg-[#0F1115] px-1.5 py-0.5 text-[10px] text-neutral-300 hover:text-white cursor-pointer"
@@ -683,7 +685,7 @@ export function CartridgeCatalog({
                       <div className="mt-4 flex items-center gap-2">
                         <button
                           type="button"
-                          onClick={() => onSelectGame(game, false)}
+                          onClick={() => onSelectGame({ ...game, title: customTitles[game.id] ?? customTitles[game.pageUrl] ?? game.title }, false)}
                           className="flex-1 rounded-lg border border-white/10 bg-[#0F1115] px-3 py-2 text-xs font-medium text-neutral-200 transition-colors hover:bg-[#252A36] hover:text-white cursor-pointer whitespace-nowrap"
                         >
                           {t.catalogPreviewBtn}
