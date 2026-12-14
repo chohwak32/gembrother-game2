@@ -1,0 +1,738 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Play,
+  Loader2,
+  Star,
+  Database,
+  ImagePlus,
+  RotateCcw,
+  X,
+  Check,
+  Link2,
+} from 'lucide-react';
+import type { PlatformCategory, RetroGame } from '../types/game';
+import { FEATURED_GAMES, pickFallbackArt } from '../data/featuredGames';
+import { GameArtwork } from './GameArtwork';
+import { useLanguage } from '../contexts/LanguageContext';
+
+interface CartridgeCatalogProps {
+  isAdmin: boolean;
+  isMember: boolean;
+  activeGameId: string;
+  favorites: RetroGame[];
+  uploadedGames: RetroGame[];
+  preferredTab?: CatalogTab;
+  customThumbnails: Record<string, string>;
+  onSelectGame: (game: RetroGame, autoPlay: boolean) => void;
+  onToggleFavorite: (game: RetroGame) => void;
+  onUpdateGameThumbnail: (gameId: string, newThumbnail: string | undefined) => void;
+  onRenameGame?: (gameId: string, newTitle: string) => void;
+  onDeleteGame?: (gameId: string) => void;
+  onOpenAuthModal: (mode?: 'login' | 'register') => void;
+}
+
+export type CatalogTab = 'featured' | PlatformCategory;
+
+const PAGE_SIZE = 12;
+const GUEST_VISIBLE_LIMIT = 5;
+
+const TABS: { id: CatalogTab; label: string }[] = [
+  { id: 'featured', label: '전체 인기 게임' },
+  { id: 'arcade', label: 'Arcade' },
+  { id: 'nes', label: 'NES' },
+  { id: 'snes', label: 'SNES' },
+  { id: 'genesis', label: 'Genesis' },
+  { id: 'gba', label: 'GBA' },
+  { id: 'gb', label: 'GB' },
+  { id: 'nds', label: 'NDS' },
+  { id: 'n64', label: 'N64' },
+  { id: 'psx', label: 'PlayStation' },
+  { id: 'popular', label: 'GemBrother홈' },
+  { id: 'favorites', label: '즐겨찾기' },
+];
+
+export function CartridgeCatalog({
+  isAdmin,
+  isMember,
+  activeGameId,
+  favorites,
+  uploadedGames,
+  preferredTab,
+  customThumbnails,
+  onSelectGame,
+  onToggleFavorite,
+  onUpdateGameThumbnail,
+  onRenameGame,
+  onDeleteGame,
+  onOpenAuthModal,
+  storageDiag,
+}: CartridgeCatalogProps) {
+  const { t } = useLanguage();
+  const [selectedTab, setSelectedTab] = useState<CatalogTab>('featured');
+  const [remoteGames, setRemoteGames] = useState<RetroGame[]>([]);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [isLoading, setIsLoading] = useState(false);
+
+  // 스크린샷 수정 편집기 상태
+  const [editingGame, setEditingGame] = useState<RetroGame | null>(null);
+  const [imageUrlInput, setImageUrlInput] = useState<string>('');
+  const [imagePreviewInput, setImagePreviewInput] = useState<string | undefined>(undefined);
+  const editFileInputRef = useRef<HTMLInputElement | null>(null);
+  const [renamingGameId, setRenamingGameId] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState<string>('');
+
+  useEffect(() => {
+    if (preferredTab) {
+      setSelectedTab(preferredTab);
+    }
+  }, [preferredTab]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedTab, isMember]);
+
+  const mapServerGames = (
+    items: {
+      id: string;
+      title: string;
+      platform: string;
+      pageUrl: string;
+      thumbnail?: string;
+    }[]
+  ): RetroGame[] =>
+    items.map((item) => ({
+      id: item.id,
+      title: item.title,
+      platform: item.platform,
+      pageUrl: item.pageUrl,
+      thumbnail: item.thumbnail,
+      fallbackImage: pickFallbackArt(item.platform, item.title),
+    }));
+
+  useEffect(() => {
+    if (selectedTab === 'featured' || selectedTab === 'favorites') {
+      setRemoteGames([]);
+      return;
+    }
+
+    let cancelled = false;
+    setIsLoading(true);
+
+    fetch(`/api/retrogames/catalog?category=${encodeURIComponent(selectedTab)}&page=1`)
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || '목록을 불러오지 못했습니다.');
+        return data;
+      })
+      .then((data) => {
+        if (cancelled) return;
+        setRemoteGames(mapServerGames(data.games || []));
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setRemoteGames([]);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedTab]);
+
+  const openScreenshotEditor = (game: RetroGame) => {
+    const currentThumb = customThumbnails[game.id] ?? customThumbnails[game.pageUrl] ?? game.thumbnail;
+    setEditingGame(game);
+    setImageUrlInput(
+      currentThumb && !currentThumb.startsWith('data:') ? currentThumb : ''
+    );
+    setImagePreviewInput(currentThumb || game.fallbackImage);
+  };
+
+  const handleEditFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setImagePreviewInput(reader.result);
+        setImageUrlInput('');
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSaveScreenshot = () => {
+    if (!editingGame) return;
+    const trimmedUrl = imageUrlInput.trim();
+    const finalSrc = trimmedUrl || imagePreviewInput;
+    onUpdateGameThumbnail(editingGame.id, finalSrc);
+    setEditingGame(null);
+  };
+
+  const handleResetScreenshot = () => {
+    if (!editingGame) return;
+    onUpdateGameThumbnail(editingGame.id, undefined);
+    setImageUrlInput('');
+    setImagePreviewInput(editingGame.thumbnail || editingGame.fallbackImage);
+    setEditingGame(null);
+  };
+
+  const resolveGameTab = (ug: RetroGame): CatalogTab | null => {
+    const normalizeTab = (val?: string): CatalogTab | null => {
+      const v = (val || '').trim().toLowerCase();
+      if (!v || v === 'r2 storage' || v === 'r2' || v === 'db' || v === 'server') return null;
+      if (v === 'fc' || v === 'famicom' || v === 'nes') return 'nes';
+      if (v === 'sfc' || v === 'super famicom' || v === 'snes') return 'snes';
+      if (v === 'md' || v === 'megadrive' || v === 'mega drive' || v === 'genesis' || v === 'sega') return 'genesis';
+      if (v === 'gba' || v === 'game boy advance') return 'gba';
+      if (v === 'nds' || v === 'nintendo ds' || v === 'dsi') return 'nds';
+      if (v === 'gb' || v === 'game boy') return 'gb';
+      if (v === 'n64' || v === '64') return 'n64';
+      if (v === 'ps1' || v === 'psx' || v === 'playstation') return 'psx';
+      if (v === 'arcade' || v === 'mame' || v === 'cps1' || v === 'cps2' || v === 'neogeo') return 'arcade';
+      return null;
+    };
+    const byCat = normalizeTab(ug.category);
+    if (byCat) return byCat;
+    const p = (ug.platform || '').toLowerCase();
+    const byPlat = normalizeTab(p);
+    if (byPlat) return byPlat;
+    if (p.includes('nes') || p.includes('famicom') || p.includes('fc')) return 'nes';
+    if (p.includes('snes') || p.includes('super') || p.includes('sfc')) return 'snes';
+    if (p.includes('genesis') || p.includes('mega') || p.includes('sega') || p === 'md') return 'genesis';
+    if (p.includes('gba') || p.includes('advance')) return 'gba';
+    if (p.includes('nds') || p.includes('nintendo ds') || p.includes('dsi')) return 'nds';
+    if ((p.includes('game boy') || p === 'gb') && !p.includes('advance') && !p.includes('color')) return 'gb';
+    if (p.includes('n64') || p.includes('64')) return 'n64';
+    if (p.includes('ps1') || p.includes('psx') || p.includes('playstation')) return 'psx';
+    if (p.includes('arcade') || p.includes('mame') || p.includes('neogeo')) return 'arcade';
+    return null;
+  };
+
+  const categoryUploadedCountMap = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const ug of uploadedGames) {
+      const tab = resolveGameTab(ug);
+      if (tab) {
+        map.set(tab, (map.get(tab) || 0) + 1);
+      }
+    }
+    return map;
+  }, [uploadedGames]);
+
+  const matchingUploadedGames = useMemo(() => {
+    if (selectedTab === 'favorites') return [];
+    if (selectedTab === 'featured' || selectedTab === 'popular') return uploadedGames;
+    return uploadedGames.filter((ug) => resolveGameTab(ug) === selectedTab);
+  }, [uploadedGames, selectedTab]);
+
+  const builtInCategoryGames = useMemo(() => {
+    if (selectedTab === 'featured' || selectedTab === 'popular') return FEATURED_GAMES;
+    if (selectedTab === 'favorites') return favorites;
+    return FEATURED_GAMES.filter((g) => g.category === selectedTab);
+  }, [selectedTab, favorites]);
+
+  const displayedGames = useMemo(() => {
+    if (selectedTab === 'favorites') return favorites;
+    const seenIds = new Set<string>();
+    const combined: RetroGame[] = [];
+
+    for (const g of matchingUploadedGames) {
+      if (!seenIds.has(g.id)) {
+        seenIds.add(g.id);
+        combined.push(g);
+      }
+    }
+    for (const g of builtInCategoryGames) {
+      if (!seenIds.has(g.id)) {
+        seenIds.add(g.id);
+        combined.push(g);
+      }
+    }
+    for (const g of remoteGames) {
+      if (!seenIds.has(g.id)) {
+        seenIds.add(g.id);
+        combined.push(g);
+      }
+    }
+    return combined;
+  }, [selectedTab, favorites, matchingUploadedGames, builtInCategoryGames, remoteGames]);
+
+  const visibleCatalogGames = useMemo(() => {
+    if (isMember) return displayedGames;
+    return displayedGames.slice(0, GUEST_VISIBLE_LIMIT);
+  }, [displayedGames, isMember]);
+
+  const totalPages = Math.max(1, Math.ceil(visibleCatalogGames.length / PAGE_SIZE));
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  const pagedGames = useMemo(() => {
+    const start = (currentPage - 1) * PAGE_SIZE;
+    return visibleCatalogGames.slice(start, start + PAGE_SIZE);
+  }, [visibleCatalogGames, currentPage]);
+
+  const favoriteKeys = new Set(favorites.flatMap((f) => [f.id, f.pageUrl].filter(Boolean)));
+  const currentTabLabel =
+    TABS.find((t) => t.id === selectedTab)?.label || '카테고리';
+
+  return (
+    <section id="catalog" className="py-12 px-6 border-t border-white/8">
+      <div className="mx-auto max-w-6xl">
+        <div className="flex flex-col gap-4 mb-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <h2 className="font-display text-2xl font-bold text-white">
+                {t.catalogHeading}
+              </h2>
+              <p className="mt-1 text-sm text-neutral-400">
+                {t.catalogSubtitle}
+              </p>
+            </div>
+            <div className="flex flex-col sm:items-end gap-1">
+              <p className="font-mono-tabular text-xs text-neutral-400">
+                {currentTabLabel} · {t.catalogCountFormat.replace('{shown}', String(visibleCatalogGames.length)).replace('{total}', String(displayedGames.length))}
+                {!isMember && displayedGames.length > GUEST_VISIBLE_LIMIT ? ` ${t.catalogGuestLimitSuffix}` : ''}
+              </p>
+              {storageDiag && (
+                <p className="font-mono-tabular text-[11px] text-emerald-400/90">
+                  R2 ROM: {storageDiag.r2Count}개
+                  {storageDiag.r2Error ? ` · R2 오류: ${storageDiag.r2Error}` : ''}
+                  {storageDiag.dbError ? ` · DB 오류: ${storageDiag.dbError}` : ''}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="콘솔 기종 필터"
+            className="flex flex-wrap items-center gap-1 rounded-lg bg-[#171A22] p-1 border border-white/8"
+          >
+            {TABS.map((tab) => {
+              const isActive = selectedTab === tab.id;
+              const uploadedInTab =
+                tab.id === 'featured'
+                  ? uploadedGames.length
+                  : categoryUploadedCountMap.get(tab.id) || 0;
+
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setSelectedTab(tab.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    isActive
+                      ? 'bg-[#E63946] text-white'
+                      : 'text-neutral-400 hover:text-white'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  {tab.id === 'favorites' && favorites.length > 0 && (
+                    <span className="font-mono-tabular text-[11px] opacity-90">
+                      ({favorites.length})
+                    </span>
+                  )}
+                  {tab.id !== 'favorites' && uploadedInTab > 0 && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.2 font-mono-tabular text-[10px] ${
+                        isActive
+                          ? 'bg-white/20 text-white'
+                          : 'bg-emerald-500/20 text-emerald-300'
+                      }`}
+                    >
+                      +{uploadedInTab}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 스크린샷 수정 모달/패널 */}
+        {editingGame && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${editingGame.title} 스크린샷 수정`}
+            className="mb-6 rounded-2xl border border-[#E63946]/40 bg-[#171A22] p-5 shadow-xl"
+          >
+            <div className="flex items-start justify-between gap-4 mb-4">
+              <div>
+                <span className="inline-block rounded bg-[#E63946]/15 px-2 py-0.5 text-[11px] font-semibold text-[#FCA5A5]">
+                  {currentTabLabel} · {editingGame.platform}
+                </span>
+                <h3 className="mt-1 text-base font-bold text-white">
+                  &apos;{editingGame.title}&apos; 스크린샷 수정
+                </h3>
+                <p className="text-xs text-neutral-400 mt-0.5">
+                  이미지 파일을 업로드하거나 이미지 URL을 입력해 해당 카테고리 카드의 스크린샷을 영구 변경할 수 있습니다.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingGame(null)}
+                aria-label="스크린샷 수정 닫기"
+                className="rounded-lg border border-white/10 bg-[#0F1115] p-1.5 text-neutral-400 hover:text-white cursor-pointer"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+              <div className="md:col-span-5">
+                <div className="aspect-[4/3] w-full overflow-hidden rounded-xl border border-white/10 bg-[#0F1115]">
+                  <GameArtwork
+                    thumbnail={imageUrlInput.trim() || imagePreviewInput}
+                    fallbackImage={editingGame.fallbackImage}
+                    alt={`${editingGame.title} 새 스크린샷 미리보기`}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              </div>
+
+              <div className="md:col-span-7 space-y-4">
+                <div>
+                  <input
+                    ref={editFileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleEditFileUpload}
+                    className="hidden"
+                  />
+                  <label className="block text-xs font-medium text-neutral-300 mb-1.5">
+                    1. 내 컴퓨터에서 스크린샷 이미지 선택
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => editFileInputRef.current?.click()}
+                    className="inline-flex items-center gap-2 rounded-lg border border-white/12 bg-[#0F1115] px-4 py-2.5 text-xs font-medium text-white hover:border-white/25 cursor-pointer"
+                  >
+                    <ImagePlus className="h-4 w-4 text-[#E63946]" aria-hidden="true" />
+                    <span>이미지 파일 불러오기 (.png, .jpg, .webp)</span>
+                  </button>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="custom-screenshot-url"
+                    className="block text-xs font-medium text-neutral-300 mb-1.5"
+                  >
+                    2. 또는 이미지 주소(URL) 직접 입력
+                  </label>
+                  <div className="relative flex items-center">
+                    <Link2
+                      className="h-4 w-4 text-neutral-500 left-3 absolute pointer-events-none"
+                      aria-hidden="true"
+                    />
+                    <input
+                      id="custom-screenshot-url"
+                      type="url"
+                      value={imageUrlInput}
+                      onChange={(e) => {
+                        setImageUrlInput(e.target.value);
+                        if (e.target.value.trim()) {
+                          setImagePreviewInput(e.target.value.trim());
+                        }
+                      }}
+                      placeholder="https://example.com/screenshot.png"
+                      className="w-full rounded-lg border border-white/12 bg-[#0F1115] pl-9 pr-3 py-2 text-xs text-white placeholder:text-neutral-500 focus:border-[#E63946] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={handleResetScreenshot}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-[#0F1115] px-3.5 py-2 text-xs font-medium text-neutral-300 hover:text-white cursor-pointer"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>기본 스크린샷으로 복원</span>
+                  </button>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setEditingGame(null)}
+                      className="rounded-lg border border-white/12 px-3.5 py-2 text-xs font-medium text-neutral-300 hover:text-white cursor-pointer"
+                    >
+                      취소
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSaveScreenshot}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#E63946] px-4 py-2 text-xs font-semibold text-white hover:bg-[#D62839] cursor-pointer"
+                    >
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>스크린샷 저장</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {isLoading && pagedGames.length === 0 ? (
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-white/8 bg-[#171A22] py-16 text-neutral-400 gap-3">
+            <Loader2 className="h-6 w-6 animate-spin text-[#E63946]" aria-hidden="true" />
+            <p className="text-sm">{t.catalogLoading}</p>
+          </div>
+        ) : pagedGames.length === 0 ? (
+          <div className="rounded-2xl border border-white/8 bg-[#171A22] p-12 text-center text-sm text-neutral-400">
+            {selectedTab === 'favorites'
+              ? t.catalogEmptyFavorites
+              : t.catalogEmptyCategory}
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {pagedGames.map((game) => {
+                const isSelected = game.id === activeGameId;
+                const isFav = favoriteKeys.has(game.id) || favoriteKeys.has(game.pageUrl);
+                const isLocal = Boolean(game.localRom);
+                const r2KeyFromUrl =
+                  game.localRom?.blobUrl?.match(/[?&]key=([^&]+)/)?.[1]
+                    ? decodeURIComponent(game.localRom.blobUrl.match(/[?&]key=([^&]+)/)![1])
+                    : '';
+                const r2CanonicalUrl = r2KeyFromUrl ? `r2://${encodeURIComponent(r2KeyFromUrl)}` : '';
+                const r2SafeId = r2KeyFromUrl
+                  ? 'r2-' + encodeURIComponent(r2KeyFromUrl).replace(/[^a-zA-Z0-9_-]/g, '_')
+                  : '';
+                const effectiveThumbnail =
+                  customThumbnails[game.id] ??
+                  customThumbnails[game.pageUrl] ??
+                  (r2SafeId ? customThumbnails[r2SafeId] : undefined) ??
+                  (r2CanonicalUrl ? customThumbnails[r2CanonicalUrl] : undefined) ??
+                  game.thumbnail;
+                const hasCustomShot = Boolean(customThumbnails[game.id]);
+
+                return (
+                  <article
+                    key={game.id}
+                    className={`group flex flex-col overflow-hidden rounded-xl border transition-colors ${
+                      isSelected
+                        ? 'border-[#E63946]/70 bg-[#1B1F29]'
+                        : isLocal
+                          ? 'border-emerald-500/35 bg-[#171A22] hover:border-emerald-400/60'
+                          : 'border-white/8 bg-[#171A22] hover:border-white/20'
+                    }`}
+                  >
+                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#0F1115]">
+                      <button
+                        type="button"
+                        onClick={() => onSelectGame(game, true)}
+                        className="h-full w-full block text-left cursor-pointer"
+                        aria-label={`${game.title} 바로 실행`}
+                      >
+                        <GameArtwork
+                          thumbnail={effectiveThumbnail}
+                          fallbackImage={game.fallbackImage}
+                          alt={game.title}
+                          className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                        />
+                      </button>
+
+
+
+                      {hasCustomShot && !isLocal && (
+                        <span className="absolute top-2.5 left-2.5 inline-flex items-center rounded-md bg-black/75 px-2 py-0.5 text-[10px] font-medium text-emerald-300 border border-emerald-400/30">
+                          {t.catalogCustomShotBadge}
+                        </span>
+                      )}
+
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openScreenshotEditor(game);
+                          }}
+                          title="스크린샷 수정"
+                          aria-label={`${game.title} 스크린샷 수정`}
+                          className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-lg bg-black/75 hover:bg-[#E63946] px-2.5 py-1.5 text-[11px] font-medium text-white border border-white/15 transition-colors cursor-pointer"
+                        >
+                          <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{t.catalogEditShotBtn}</span>
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex flex-1 flex-col justify-between p-4">
+                      <div>
+                        <div className="flex items-center justify-between gap-2 text-xs text-neutral-400">
+                          <span className="truncate">
+                            {game.platform}
+                            {game.genre ? ` · ${game.genre}` : ''}
+                            {game.year ? ` · ${game.year}` : ''}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onToggleFavorite(game);
+                            }}
+                            title={isFav ? t.catalogFavRemoveLabel : t.catalogFavAddLabel}
+                            aria-label={isFav ? t.catalogFavRemoveLabel : t.catalogFavAddLabel}
+                            aria-pressed={isFav}
+                            className={`p-1 rounded transition-colors cursor-pointer shrink-0 ${
+                              isFav
+                                ? 'text-[#FBBF24]'
+                                : 'text-neutral-400 hover:text-[#FBBF24]'
+                            }`}
+                          >
+                            <Star
+                              className={`h-4 w-4 ${isFav ? 'fill-current' : ''}`}
+                              aria-hidden="true"
+                            />
+                          </button>
+                        </div>
+
+                        {isAdmin && renamingGameId === game.id ? (
+                          <div className="mt-1.5 flex items-center gap-1">
+                            <input
+                              type="text"
+                              value={renameDraft}
+                              onChange={(e) => setRenameDraft(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  const trimmed = renameDraft.trim();
+                                  setRenamingGameId(null);
+                                  if (trimmed && onRenameGame) onRenameGame(game.id, trimmed);
+                                } else if (e.key === 'Escape') {
+                                  setRenamingGameId(null);
+                                }
+                              }}
+                              autoFocus
+                              className="w-full rounded border border-[#E63946]/70 bg-[#0F1115] px-2 py-1 text-xs text-white focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const trimmed = renameDraft.trim();
+                                setRenamingGameId(null);
+                                if (trimmed && onRenameGame) onRenameGame(game.id, trimmed);
+                              }}
+                              className="rounded bg-[#E63946] px-2 py-1 text-[11px] font-semibold text-white cursor-pointer"
+                            >
+                              저장
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="mt-1.5 flex items-start justify-between gap-1.5">
+                            <h3 className="line-clamp-2 text-sm font-semibold text-white">
+                              {game.title}
+                            </h3>
+                            {isAdmin && onRenameGame && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setRenamingGameId(game.id);
+                                  setRenameDraft(game.title);
+                                }}
+                                title="게임 이름 변경"
+                                className="shrink-0 rounded border border-white/15 bg-[#0F1115] px-1.5 py-0.5 text-[10px] text-neutral-300 hover:text-white cursor-pointer"
+                              >
+                                이름수정
+                              </button>
+                            )}
+                            {isAdmin && onDeleteGame && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (window.confirm(`'${game.title}' 게임 슬롯을 삭제하시겠습니까?`)) {
+                                    onDeleteGame(game.id);
+                                  }
+                                }}
+                                title="게임 슬롯 삭제"
+                                className="shrink-0 rounded border border-rose-500/30 bg-rose-500/10 px-1.5 py-0.5 text-[10px] text-rose-300 hover:bg-rose-500/20 cursor-pointer"
+                              >
+                                삭제
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="mt-4 flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => onSelectGame(game, false)}
+                          className="flex-1 rounded-lg border border-white/10 bg-[#0F1115] px-3 py-2 text-xs font-medium text-neutral-200 transition-colors hover:bg-[#252A36] hover:text-white cursor-pointer whitespace-nowrap"
+                        >
+                          {t.catalogPreviewBtn}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onSelectGame(game, true)}
+                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#E63946] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#D62839] cursor-pointer whitespace-nowrap"
+                        >
+                          <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                          <span>{t.catalogPlayBtn}</span>
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            {!isMember && displayedGames.length > GUEST_VISIBLE_LIMIT && (
+              <div className="mt-6 rounded-2xl border border-amber-400/30 bg-amber-500/10 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <p className="text-xs text-amber-100">
+                  {t.catalogGuestBanner}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => onOpenAuthModal('login')}
+                  className="rounded-lg bg-[#E63946] px-4 py-2 text-xs font-bold text-white hover:bg-[#D62839] cursor-pointer whitespace-nowrap"
+                >
+                  {t.catalogGuestBtn}
+                </button>
+              </div>
+            )}
+
+            {visibleCatalogGames.length > PAGE_SIZE && (
+              <div className="mt-8 flex items-center justify-center gap-3">
+                <button
+                  type="button"
+                  disabled={currentPage <= 1}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className="rounded-lg border border-white/15 bg-[#171A22] px-4 py-2 text-xs font-semibold text-white hover:bg-[#252A36] disabled:opacity-40 cursor-pointer"
+                >
+                  {t.catalogPrevPage}
+                </button>
+                <span className="font-mono-tabular text-xs text-neutral-300">
+                  {t.catalogPageInfo.replace('{current}', String(currentPage)).replace('{total}', String(totalPages))}
+                </span>
+                <button
+                  type="button"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  className="rounded-lg border border-white/15 bg-[#171A22] px-4 py-2 text-xs font-semibold text-white hover:bg-[#252A36] disabled:opacity-40 cursor-pointer"
+                >
+                  {t.catalogNextPage}
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </section>
+  );
+}

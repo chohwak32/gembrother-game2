@@ -1,0 +1,25 @@
+name = "gembrother"
+main = "cloudflare/rom-db-worker.mjs"
+compatibility_date = "2025-01-01"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+[[d1_databases]]
+binding = "DB_PRIMARY"
+database_name = "gembrother-rom-db"
+database_id = "5369d70d-60f4-4d46-9209-22fe5dbd4e10"
+
+[[d1_databases]]
+binding = "DB_SECONDARY"
+database_name = "gembrother-rom-db2"
+database_id = "25593e32-8a36-44d6-b476-ef8efa13be60"
+
+[[r2_buckets]]
+binding = "ROM_BUCKET"
+bucket_name = "gembrother-rom-storage"
+
+[vars]
+MAIL_FROM = "GemBrother <noreply@gembrother.com.de>"
