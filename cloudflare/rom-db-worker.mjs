@@ -302,6 +302,48 @@ function safeScreenshotKey(gameId, ext) {
   return "screenshots/" + cleanId + "." + (ext || "png");
 }
 
+
+async function ensureGameThumbnailsTable(db) {
+  if (!db) return;
+  await db
+    .prepare('CREATE TABLE IF NOT EXISTS "game_thumbnails" (game_id TEXT PRIMARY KEY, url TEXT NOT NULL, updated_at INTEGER)')
+    .run()
+    .catch(function () {});
+}
+
+async function saveThumbnailToAllD1(env, gameIds, thumbUrl) {
+  const targets = getD1Targets(env).map(function (t) { return t.db; }).filter(Boolean);
+  const cleanIds = Array.from(new Set((gameIds || []).map(function (v) { return String(v || "").trim(); }).filter(Boolean)));
+  let savedCount = 0;
+  for (const db of targets) {
+    await ensureGameThumbnailsTable(db);
+    for (const gid of cleanIds) {
+      if (thumbUrl) {
+        let res = await db
+          .prepare('INSERT OR REPLACE INTO "game_thumbnails" (game_id, url, updated_at) VALUES (?, ?, ?)')
+          .bind(gid, thumbUrl, Date.now())
+          .run()
+          .catch(function () { return null; });
+        if (!res || res.success === false) {
+          res = await db
+            .prepare('INSERT OR REPLACE INTO "game_thumbnails" (game_id, url) VALUES (?, ?)')
+            .bind(gid, thumbUrl)
+            .run()
+            .catch(function () { return null; });
+        }
+        if (res && res.success !== false) savedCount += 1;
+      } else {
+        await db
+          .prepare('DELETE FROM "game_thumbnails" WHERE game_id = ?')
+          .bind(gid)
+          .run()
+          .catch(function () {});
+      }
+    }
+  }
+  return savedCount;
+}
+
 function getD1Targets(env) {
   return [
     { name: "gembrother-rom-db", binding: "DB_PRIMARY", db: env && env.DB_PRIMARY },
@@ -580,6 +622,11 @@ export default {
         if (request.method === "POST") {
           const body = await request.json();
           const record = body && typeof body === "object" ? body : {};
+          if (table === "game_thumbnails" && record.game_id && record.url) {
+            const extraIds = Array.isArray(record.alias_ids) ? record.alias_ids : [];
+            const savedCount = await saveThumbnailToAllD1(env, [record.game_id].concat(extraIds), String(record.url));
+            return json({ ok: true, table: table, savedCount: savedCount }, 201);
+          }
           const keys = Object.keys(record).filter(function (k) {
             return k !== "rom_bytes" && k !== "rom_chunks";
           });
@@ -616,7 +663,7 @@ export default {
             return json({ ok: true, table: table, deletedId: id });
           }
           if (gameId && table === "game_thumbnails") {
-            await db.prepare('DELETE FROM "game_thumbnails" WHERE game_id = ?').bind(gameId).run();
+            await saveThumbnailToAllD1(env, [gameId], "");
             return json({ ok: true, table: table, deletedGameId: gameId });
           }
           return json({ ok: false, error: "id query param is required." }, 400);
@@ -972,16 +1019,15 @@ export default {
         });
         const urlOut = "/api/screenshots/file?key=" + encodeURIComponent(key) + "&v=" + Date.now();
 
-        const targets = getD1Targets(env).map(function (t) { return t.db; }).filter(Boolean);
-        for (const db of targets) {
-          await db
-            .prepare('INSERT OR REPLACE INTO "game_thumbnails" (game_id, url, updated_at) VALUES (?, ?, ?)')
-            .bind(gameId, "/api/screenshots/file?key=" + encodeURIComponent(key), Date.now())
-            .run()
-            .catch(function () {});
+        const r2KeyAlias = String((ct.includes("multipart/form-data") ? "" : "") || "").trim();
+        const storedUrl = "/api/screenshots/file?key=" + encodeURIComponent(key);
+        const aliasIds = [gameId];
+        if (gameId.startsWith("r2-")) {
+          aliasIds.push(gameId.replace(/[^a-zA-Z0-9._-]/g, "_").replace(/_+/g, "_").slice(0, 120));
         }
+        const savedD1 = await saveThumbnailToAllD1(env, aliasIds, storedUrl);
 
-        return json({ ok: true, key: key, url: urlOut, storedUrl: "/api/screenshots/file?key=" + encodeURIComponent(key) }, 201);
+        return json({ ok: true, key: key, url: urlOut, storedUrl: storedUrl, savedD1: savedD1 }, 201);
       }
 
       if (request.method === "POST" && path === "/api/screenshots/migrate") {
@@ -1065,6 +1111,41 @@ export default {
         }
 
         return json({ ok: true, migrated: migrated, skipped: skipped, failed: failed, details: details.slice(0, 100) });
+      }
+
+      const delGameMatch = path.match(/^\/api\/db\/games\/([^/]+)$/i);
+      if (request.method === "DELETE" && delGameMatch) {
+        const gameId = decodeURIComponent(delGameMatch[1]);
+        const targets = getD1Targets(env).map(function (t) { return t.db; }).filter(Boolean);
+        let foundR2Key = "";
+        for (const db of targets) {
+          const row = await db.prepare('SELECT r2_key FROM "games" WHERE id = ? LIMIT 1').bind(gameId).first().catch(function () { return null; });
+          if (row && row.r2_key && !foundR2Key) foundR2Key = String(row.r2_key);
+          await db.prepare('DELETE FROM "games" WHERE id = ?').bind(gameId).run().catch(function () {});
+          await db.prepare('DELETE FROM "game_thumbnails" WHERE game_id = ?').bind(gameId).run().catch(function () {});
+        }
+        if (!foundR2Key && gameId.startsWith("r2-")) {
+          // Try matching R2 object key from r2- encoded id
+          if (env && env.ROM_BUCKET) {
+            const listed = await env.ROM_BUCKET.list({ limit: 1000 }).catch(function () { return null; });
+            const objs = listed && Array.isArray(listed.objects) ? listed.objects : [];
+            for (const o of objs) {
+              const sid = "r2-" + encodeURIComponent(o.key).replace(/[^a-zA-Z0-9_-]/g, "_");
+              if (sid === gameId) {
+                foundR2Key = o.key;
+                break;
+              }
+            }
+          }
+        }
+        if (foundR2Key && env && env.ROM_BUCKET) {
+          await env.ROM_BUCKET.delete(foundR2Key).catch(function () {});
+          for (const db of targets) {
+            await db.prepare('DELETE FROM "games" WHERE r2_key = ?').bind(foundR2Key).run().catch(function () {});
+            await db.prepare('DELETE FROM "game_thumbnails" WHERE game_id = ?').bind("r2://" + foundR2Key).run().catch(function () {});
+          }
+        }
+        return json({ ok: true, deletedGameId: gameId, deletedR2Key: foundR2Key || null });
       }
 
       if (request.method === "DELETE" && path === "/api/roms/delete") {

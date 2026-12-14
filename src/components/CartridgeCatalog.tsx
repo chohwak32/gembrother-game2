@@ -231,10 +231,21 @@ export function CartridgeCatalog({
   }, [uploadedGames, selectedTab]);
 
   const builtInCategoryGames = useMemo(() => {
-    if (selectedTab === 'featured' || selectedTab === 'popular') return FEATURED_GAMES;
+    let deletedSet = new Set<string>();
+    try {
+      const raw = localStorage.getItem('gembrother_deleted_game_ids_v1');
+      const arr = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(arr)) deletedSet = new Set(arr.map(String));
+    } catch {
+      // ignore
+    }
+    const activeFeatured = FEATURED_GAMES.filter(
+      (g) => !deletedSet.has(g.id) && !deletedSet.has(g.pageUrl)
+    );
+    if (selectedTab === 'featured' || selectedTab === 'popular') return activeFeatured;
     if (selectedTab === 'favorites') return favorites;
-    return FEATURED_GAMES.filter((g) => g.category === selectedTab);
-  }, [selectedTab, favorites]);
+    return activeFeatured.filter((g) => g.category === selectedTab);
+  }, [selectedTab, favorites, uploadedGames]);
 
   const displayedGames = useMemo(() => {
     if (selectedTab === 'favorites') return favorites;

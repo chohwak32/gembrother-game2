@@ -22,6 +22,7 @@ import { loadSiteHostedManifestGames } from './utils/hostedArchive';
 
 const FAVORITES_STORAGE_KEY = 'retrodeck_favorites_v1';
 const CUSTOM_SCREENSHOTS_STORAGE_KEY = 'retrodeck_custom_screenshots_v1';
+const DELETED_GAMES_STORAGE_KEY = 'gembrother_deleted_game_ids_v1';
 const CURRENT_USER_STORAGE_KEY = 'gembrother_current_user_v1';
 
 interface ServerDbGameRecord {
@@ -65,6 +66,7 @@ function mapServerRecordToRetroGame(
     localRom: record.localRom
       ? {
           blobUrl: record.localRom.romUrl,
+          r2Key: record.localRom.r2Key,
           core: record.localRom.core,
           fileName: record.localRom.fileName,
           fileSize: record.localRom.fileSize,
@@ -363,7 +365,18 @@ export default function App() {
         );
       }
 
-      const mergedGamesList = Array.from(gameMap.values()).sort((a, b) => {
+      let deletedIds: string[] = [];
+      try {
+        const rawDel = localStorage.getItem(DELETED_GAMES_STORAGE_KEY);
+        const parsedDel = rawDel ? JSON.parse(rawDel) : [];
+        if (Array.isArray(parsedDel)) deletedIds = parsedDel.map(String);
+      } catch {
+        // ignore
+      }
+      const deletedSet = new Set(deletedIds);
+      const mergedGamesList = Array.from(gameMap.values())
+        .filter((g) => !deletedSet.has(g.id) && !deletedSet.has(g.pageUrl))
+        .sort((a, b) => {
         const aHasRom = a.localRom?.blobUrl ? 1 : 0;
         const bHasRom = b.localRom?.blobUrl ? 1 : 0;
         if (bHasRom !== aHasRom) return bHasRom - aHasRom;
@@ -509,6 +522,22 @@ export default function App() {
       // Continue updating state
     }
 
+    const targetGame =
+      uploadedGames.find((g) => g.id === gameId || g.pageUrl === gameId) ||
+      FEATURED_GAMES.find((g) => g.id === gameId || g.pageUrl === gameId);
+    const targetPageUrl = targetGame?.pageUrl;
+    const r2Key = targetGame?.localRom?.r2Key;
+    const aliasIds = Array.from(
+      new Set(
+        [
+          gameId,
+          targetGame?.id,
+          targetPageUrl,
+          r2Key ? `r2://${r2Key}` : undefined,
+        ].filter((v): v is string => Boolean(v))
+      )
+    );
+
     let resolvedThumbnail = newThumbnail;
     try {
       if (newThumbnail) {
@@ -521,6 +550,7 @@ export default function App() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               gameId,
+              r2Key,
               dataUrl: newThumbnail.startsWith('data:') ? newThumbnail : undefined,
               url: /^https?:\/\//i.test(newThumbnail) ? newThumbnail : undefined,
             }),
@@ -537,24 +567,22 @@ export default function App() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             game_id: gameId,
+            alias_ids: aliasIds,
             url: resolvedThumbnail,
             updated_at: Date.now(),
           }),
         });
       } else {
-        await fetch(`/api/d1/game_thumbnails?game_id=${encodeURIComponent(gameId)}`, {
-          method: 'DELETE',
-        });
+        for (const aid of aliasIds) {
+          await fetch(`/api/d1/game_thumbnails?game_id=${encodeURIComponent(aid)}`, {
+            method: 'DELETE',
+          });
+        }
       }
     } catch {
       // Ignore server error when running client-only
     }
     newThumbnail = resolvedThumbnail;
-
-    const targetGame =
-      uploadedGames.find((g) => g.id === gameId) ||
-      FEATURED_GAMES.find((g) => g.id === gameId);
-    const targetPageUrl = targetGame?.pageUrl;
 
     setCustomThumbnails((prev) => {
       const next = { ...prev };
@@ -689,7 +717,34 @@ export default function App() {
     }
   };
 
+  const persistDeletedIds = (ids: Iterable<string>) => {
+    try {
+      const raw = localStorage.getItem(DELETED_GAMES_STORAGE_KEY);
+      const prev = raw ? (JSON.parse(raw) as string[]) : [];
+      const next = Array.from(new Set([...(Array.isArray(prev) ? prev : []), ...ids]));
+      localStorage.setItem(DELETED_GAMES_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  };
+
   const handleRemoveUploadedGame = async (id: string) => {
+    const target =
+      uploadedGames.find((g) => g.id === id || g.pageUrl === id) ||
+      favorites.find((g) => g.id === id || g.pageUrl === id);
+    const ids = new Set<string>([id]);
+    if (target?.id) ids.add(target.id);
+    if (target?.pageUrl) ids.add(target.pageUrl);
+    persistDeletedIds(ids);
+
+    const r2Key =
+      target?.localRom?.r2Key ||
+      (() => {
+        const u = target?.localRom?.blobUrl || '';
+        const m = u.match(/[?&]key=([^&]+)/);
+        return m ? decodeURIComponent(m[1]) : '';
+      })();
+
     try {
       await removeGameFromIndexedDb(id);
     } catch {
@@ -700,25 +755,34 @@ export default function App() {
       await fetch(`/api/db/games/${encodeURIComponent(id)}`, {
         method: 'DELETE',
       });
+      await fetch('/api/roms/delete', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ r2Key: r2Key || undefined, gameId: id }),
+      });
     } catch {
       // Ignore server error
     }
 
     setUploadedGames((prev) => {
-      const target = prev.find((g) => g.id === id);
-      if (target?.localRom?.blobUrl?.startsWith('blob:')) {
-        URL.revokeObjectURL(target.localRom.blobUrl);
+      const found = prev.find((g) => ids.has(g.id) || ids.has(g.pageUrl));
+      if (found?.localRom?.blobUrl?.startsWith('blob:')) {
+        URL.revokeObjectURL(found.localRom.blobUrl);
       }
-      return prev.filter((g) => g.id !== id);
+      return prev.filter((g) => !ids.has(g.id) && !ids.has(g.pageUrl));
     });
+
+    setFavorites((prev) =>
+      prev.filter((g) => !ids.has(g.id) && !ids.has(g.pageUrl))
+    );
 
     setCustomThumbnails((prev) => {
       const next = { ...prev };
-      delete next[id];
+      for (const k of ids) delete next[k];
       return next;
     });
 
-    if (activeGame.id === id) {
+    if (ids.has(activeGame.id)) {
       setIsPlaying(false);
       setActiveGame(applyThumbnailToGame(FEATURED_GAMES[0], customThumbnails));
     }
