@@ -60,7 +60,7 @@ export function CartridgeCatalog({
   uploadedGames,
   preferredTab,
   customThumbnails,
-  customTitles = {},
+  customTitles: rawCustomTitles,
   onSelectGame,
   onToggleFavorite,
   onUpdateGameThumbnail,
@@ -70,6 +70,7 @@ export function CartridgeCatalog({
   storageDiag,
 }: CartridgeCatalogProps) {
   const { t } = useLanguage();
+  const customTitles = rawCustomTitles ?? {};
   const [selectedTab, setSelectedTab] = useState<CatalogTab>('featured');
   const [remoteGames, setRemoteGames] = useState<RetroGame[]>([]);
   const [currentPage, setCurrentPage] = useState<number>(1);

@@ -97,6 +97,7 @@ function LocalizedFooter() {
 }
 
 export default function App() {
+  const [customTitles, setCustomTitles] = useState<Record<string, string>>({});
   const [customThumbnails, setCustomThumbnails] = useState<Record<string, string>>(
     () => {
       try {
