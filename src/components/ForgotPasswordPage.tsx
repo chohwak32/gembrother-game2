@@ -102,7 +102,7 @@ export function ForgotPasswordPage({
       className="min-h-[70vh] py-14 px-4 sm:px-6 flex items-center justify-center"
       aria-label={t.fpHeading}
     >
-      <div className="w-full max-w-lg rounded-2xl border border-white/12 bg-[#170E3B] p-6 sm:p-8 shadow-2xl">
+      <div className="w-full max-w-lg rounded-2xl border border-white/12 bg-[#131722] p-6 sm:p-8 shadow-2xl">
         <div className="flex items-center justify-between gap-2 mb-6">
           <button
             type="button"
@@ -122,7 +122,7 @@ export function ForgotPasswordPage({
         </div>
 
         <div className="flex items-center gap-3 mb-2">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FF2E88]/15 border border-[#FF2E88]/35 text-[#FF9CC8] shrink-0">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E63946]/15 border border-[#E63946]/35 text-[#FCA5A5] shrink-0">
             <KeyRound className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
@@ -148,7 +148,7 @@ export function ForgotPasswordPage({
               onChange={(e) => setUsername(e.target.value)}
               placeholder={t.fpUsernamePlaceholder}
               autoComplete="username"
-              className="w-full rounded-xl border border-white/15 bg-[#0B0620] px-3.5 py-2.5 text-sm text-white focus:border-[#FF2E88] focus:outline-none"
+              className="w-full rounded-xl border border-white/15 bg-[#0D1017] px-3.5 py-2.5 text-sm text-white focus:border-[#E63946] focus:outline-none"
             />
           </div>
 
@@ -166,7 +166,7 @@ export function ForgotPasswordPage({
               onChange={(e) => setEmail(e.target.value)}
               placeholder={t.fpEmailPlaceholder}
               autoComplete="email"
-              className="w-full rounded-xl border border-white/15 bg-[#0B0620] px-3.5 py-2.5 text-sm text-white focus:border-[#FF2E88] focus:outline-none"
+              className="w-full rounded-xl border border-white/15 bg-[#0D1017] px-3.5 py-2.5 text-sm text-white focus:border-[#E63946] focus:outline-none"
             />
           </div>
 
@@ -189,7 +189,7 @@ export function ForgotPasswordPage({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#FF2E88] px-5 py-3 text-sm font-bold text-white hover:bg-[#E0176F] disabled:opacity-50 transition-colors cursor-pointer"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#E63946] px-5 py-3 text-sm font-bold text-white hover:bg-[#D62839] disabled:opacity-50 transition-colors cursor-pointer"
           >
             <Send className="h-4 w-4" aria-hidden="true" />
             <span>

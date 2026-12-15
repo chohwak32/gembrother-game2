@@ -10,12 +10,6 @@ import { ForgotPasswordPage } from './components/ForgotPasswordPage';
 import { ChangePasswordPage } from './components/ChangePasswordPage';
 import { ControlsGuide } from './components/ControlsGuide';
 import { AdSenseInfoSection } from './components/AdSenseInfoSection';
-import { HeroBanner } from './components/HeroBanner';
-import { MarqueeTicker } from './components/MarqueeTicker';
-import { RetroQuiz } from './components/RetroQuiz';
-import { FloatingShare } from './components/FloatingShare';
-import { ShareButtons } from './components/ShareButtons';
-import { VIRAL } from './utils/viralText';
 import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
 import { FEATURED_GAMES } from './data/featuredGames';
 import type { LocalizedGameTitles, PlatformCategory, RetroGame, UserAccount } from './types/game';
@@ -86,26 +80,18 @@ function mapServerRecordToRetroGame(
 }
 
 function LocalizedFooter() {
-  const { t, locale } = useLanguage();
-  const v = VIRAL[locale] ?? VIRAL.ko;
+  const { t } = useLanguage();
   return (
-    <footer className="border-t-[3px] border-[#FFF4D6]/70 bg-[#0B0620]">
-      <div className="mx-auto max-w-6xl px-6 py-10 text-center">
-        <p className="font-pixel gb-blink text-[10px] text-[#FFD23F] sm:text-xs">CONTINUE?</p>
-        <p className="font-kpixel mt-3 text-xl text-[#FFF4D6] sm:text-2xl">{v.footerContinue}</p>
-        <ShareButtons className="mt-5 justify-center" />
-      </div>
-      <div className="border-t border-white/10 px-6 py-6">
-        <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-400">
-          <p>{t.footerSummary}</p>
-          <div className="flex items-center gap-6">
-            <a href="#boards" className="hover:text-white transition-colors">
-              {t.footerBoardsLink}
-            </a>
-            <a href="#player" className="hover:text-white transition-colors">
-              {t.footerTopLink}
-            </a>
-          </div>
+    <footer className="border-t border-white/8 bg-[#0F1115] py-8 px-6">
+      <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-500">
+        <p>{t.footerSummary}</p>
+        <div className="flex items-center gap-6">
+          <a href="#boards" className="hover:text-neutral-200 transition-colors">
+            {t.footerBoardsLink}
+          </a>
+          <a href="#player" className="hover:text-neutral-200 transition-colors">
+            {t.footerTopLink}
+          </a>
         </div>
       </div>
     </footer>
@@ -952,7 +938,7 @@ export default function App() {
 
   return (
     <LanguageProvider>
-    <div className="gb-crt-page min-h-screen flex flex-col bg-transparent text-[#FFF4D6]">
+    <div className="min-h-screen flex flex-col bg-[#0F1115] text-[#F3F4F6]">
       <TopBar
         isAdmin={isAdmin}
         currentUser={currentUser}
@@ -988,9 +974,6 @@ export default function App() {
           />
         ) : (
           <>
-
-        <HeroBanner />
-        <MarqueeTicker />
 
         <CentralPlayer
           isAdmin={isAdmin}
@@ -1045,8 +1028,6 @@ export default function App() {
           onDeleteGame={handleDeleteGame}
         />
 
-        <RetroQuiz />
-
         <CommunityBoardsSection
           currentUser={currentUser}
           isAdmin={isAdmin}
@@ -1072,7 +1053,6 @@ export default function App() {
       />
 
       <LocalizedFooter />
-      <FloatingShare />
     </div>
     </LanguageProvider>
   );

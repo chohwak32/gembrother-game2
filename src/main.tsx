@@ -28,17 +28,17 @@ class RootErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundary
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#0E0826] text-[#FFF4D6] flex items-center justify-center p-6">
-          <div className="max-w-lg w-full rounded-2xl border border-white/15 bg-[#1A1040] p-6 space-y-4">
+        <div className="min-h-screen bg-[#0F1115] text-[#F3F4F6] flex items-center justify-center p-6">
+          <div className="max-w-lg w-full rounded-2xl border border-white/15 bg-[#171A22] p-6 space-y-4">
             <h1 className="text-lg font-bold text-white">화면 렌더링 중 오류가 발생했습니다</h1>
-            <p className="text-xs text-neutral-300 bg-[#0E0826] rounded-lg p-3 border border-white/10 break-all">
+            <p className="text-xs text-neutral-300 bg-[#0F1115] rounded-lg p-3 border border-white/10 break-all">
               {this.state.errorMessage}
             </p>
             <div className="flex gap-3">
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="rounded-lg bg-[#FF2E88] px-4 py-2 text-xs font-bold text-white hover:bg-[#E0176F] cursor-pointer"
+                className="rounded-lg bg-[#E63946] px-4 py-2 text-xs font-bold text-white hover:bg-[#D62839] cursor-pointer"
               >
                 페이지 새로고침
               </button>
@@ -51,7 +51,7 @@ class RootErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundary
                   } catch {}
                   window.location.reload();
                 }}
-                className="rounded-lg border border-white/15 bg-[#0E0826] px-4 py-2 text-xs font-medium text-neutral-200 hover:text-white cursor-pointer"
+                className="rounded-lg border border-white/15 bg-[#0F1115] px-4 py-2 text-xs font-medium text-neutral-200 hover:text-white cursor-pointer"
               >
                 로컬 캐시 초기화 후 재시작
               </button>

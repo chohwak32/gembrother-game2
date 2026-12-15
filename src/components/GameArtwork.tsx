@@ -72,9 +72,9 @@ export function GameArtwork({
   if (stage === 'placeholder' || !src) {
     return (
       <div
-        className={`flex flex-col items-center justify-center bg-gradient-to-br from-[#22155A] via-[#150D38] to-[#0E0826] text-neutral-300 ${className}`}
+        className={`flex flex-col items-center justify-center bg-gradient-to-br from-[#1C2029] via-[#151821] to-[#0F1115] text-neutral-300 ${className}`}
       >
-        <Gamepad2 className="h-9 w-9 text-[#FF2E88]/80 mb-1.5" aria-hidden="true" />
+        <Gamepad2 className="h-9 w-9 text-[#E63946]/80 mb-1.5" aria-hidden="true" />
         <span className="text-[11px] font-medium px-3 text-center line-clamp-2 text-neutral-300">
           {alt}
         </span>

@@ -219,13 +219,13 @@ export function CommunityBoardsSection({
   return (
     <section
       id="boards"
-      className="border-t border-white/8 bg-[#0B0620] py-14 px-6"
+      className="border-t border-white/8 bg-[#0D1017] py-14 px-6"
       aria-label="커뮤니티 게시판"
     >
       <div className="mx-auto max-w-6xl">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#FF2E88] mb-1">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#E63946] mb-1">
               {t.boardsEyebrow}
             </p>
             <h2 className="text-xl sm:text-2xl font-bold text-white">
@@ -242,7 +242,7 @@ export function CommunityBoardsSection({
               onClick={() => setActiveBoard('request')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
                 activeBoard === 'request'
-                  ? 'bg-[#FF2E88] text-white'
+                  ? 'bg-[#E63946] text-white'
                   : 'text-neutral-300 hover:text-white'
               }`}
             >
@@ -254,7 +254,7 @@ export function CommunityBoardsSection({
               onClick={() => setActiveBoard('free')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
                 activeBoard === 'free'
-                  ? 'bg-[#FF2E88] text-white'
+                  ? 'bg-[#E63946] text-white'
                   : 'text-neutral-300 hover:text-white'
               }`}
             >
@@ -266,14 +266,14 @@ export function CommunityBoardsSection({
 
         {/* 글쓰기 폼 (회원 전용) */}
         {!isMember ? (
-          <div className="rounded-2xl border border-amber-400/25 bg-[#170E3B] p-5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="rounded-2xl border border-amber-400/25 bg-[#131722] p-5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="text-xs text-neutral-300">
               {t.boardGuestReadOnlyNotice}
             </div>
             <button
               type="button"
               onClick={() => onOpenAuthModal('login')}
-              className="rounded-lg bg-[#FF2E88] px-4 py-2 text-xs font-bold text-white hover:bg-[#E0176F] cursor-pointer whitespace-nowrap"
+              className="rounded-lg bg-[#E63946] px-4 py-2 text-xs font-bold text-white hover:bg-[#D62839] cursor-pointer whitespace-nowrap"
             >
               {t.boardLoginOrRegisterBtn}
             </button>
@@ -281,11 +281,11 @@ export function CommunityBoardsSection({
         ) : (
         <form
           onSubmit={handleCreatePost}
-          className="rounded-2xl border border-white/12 bg-[#170E3B] p-5 mb-6 space-y-3.5"
+          className="rounded-2xl border border-white/12 bg-[#131722] p-5 mb-6 space-y-3.5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-white">
-              <PlusCircle className="h-4 w-4 text-[#FF2E88]" aria-hidden="true" />
+              <PlusCircle className="h-4 w-4 text-[#E63946]" aria-hidden="true" />
               {activeBoard === 'request' ? t.boardNewRequestTitle : t.boardNewFreeTitle}
             </span>
 
@@ -299,7 +299,7 @@ export function CommunityBoardsSection({
                 <button
                   type="button"
                   onClick={() => onOpenAuthModal('login')}
-                  className="text-white underline hover:text-[#FF2E88] cursor-pointer"
+                  className="text-white underline hover:text-[#E63946] cursor-pointer"
                 >
                   {t.boardLoginOrRegisterBtn}
                 </button>
@@ -315,7 +315,7 @@ export function CommunityBoardsSection({
                 onChange={(e) => setGuestNickname(e.target.value)}
                 placeholder={t.boardGuestNickPlaceholder}
                 maxLength={20}
-                className="sm:col-span-3 rounded-xl border border-white/12 bg-[#0B0620] px-3.5 py-2.5 text-xs text-white focus:border-[#FF2E88] focus:outline-none"
+                className="sm:col-span-3 rounded-xl border border-white/12 bg-[#0D1017] px-3.5 py-2.5 text-xs text-white focus:border-[#E63946] focus:outline-none"
               />
             )}
 
@@ -326,7 +326,7 @@ export function CommunityBoardsSection({
                 aria-label={t.boardPlatformSelectLabel}
                 className={`${
                   currentUser ? 'sm:col-span-3' : 'sm:col-span-3'
-                } rounded-xl border border-white/12 bg-[#0B0620] px-3 py-2.5 text-xs text-white focus:border-[#FF2E88] focus:outline-none`}
+                } rounded-xl border border-white/12 bg-[#0D1017] px-3 py-2.5 text-xs text-white focus:border-[#E63946] focus:outline-none`}
               >
                 {REQUEST_PLATFORMS.map((plat) => (
                   <option key={plat} value={plat}>
@@ -354,7 +354,7 @@ export function CommunityBoardsSection({
                   : activeBoard === 'request'
                     ? 'sm:col-span-6'
                     : 'sm:col-span-9'
-              } rounded-xl border border-white/12 bg-[#0B0620] px-3.5 py-2.5 text-xs text-white focus:border-[#FF2E88] focus:outline-none`}
+              } rounded-xl border border-white/12 bg-[#0D1017] px-3.5 py-2.5 text-xs text-white focus:border-[#E63946] focus:outline-none`}
             />
           </div>
 
@@ -368,7 +368,7 @@ export function CommunityBoardsSection({
                 : t.boardFreeBodyPlaceholder
             }
             maxLength={2000}
-            className="w-full rounded-xl border border-white/12 bg-[#0B0620] px-3.5 py-2.5 text-xs text-white focus:border-[#FF2E88] focus:outline-none"
+            className="w-full rounded-xl border border-white/12 bg-[#0D1017] px-3.5 py-2.5 text-xs text-white focus:border-[#E63946] focus:outline-none"
           />
 
           {errorMsg && (
@@ -379,7 +379,7 @@ export function CommunityBoardsSection({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#FF2E88] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#E0176F] disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#E63946] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#D62839] disabled:opacity-50 cursor-pointer"
             >
               <span>{isSubmitting ? t.boardSubmittingBtn : t.boardSubmitBtn}</span>
             </button>
@@ -391,7 +391,7 @@ export function CommunityBoardsSection({
         {isLoading && posts.length === 0 ? (
           <p className="text-xs text-neutral-400 py-6">{t.boardLoading}</p>
         ) : posts.length === 0 ? (
-          <div className="rounded-2xl border border-white/10 bg-[#170E3B] p-8 text-center text-xs text-neutral-400">
+          <div className="rounded-2xl border border-white/10 bg-[#131722] p-8 text-center text-xs text-neutral-400">
             {t.boardEmpty}
           </div>
         ) : (
@@ -404,7 +404,7 @@ export function CommunityBoardsSection({
               return (
                 <article
                   key={post.id}
-                  className="rounded-2xl border border-white/10 bg-[#170E3B] p-4 sm:p-5"
+                  className="rounded-2xl border border-white/10 bg-[#131722] p-4 sm:p-5"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
                     <div className="flex flex-wrap items-center gap-2">
@@ -427,7 +427,7 @@ export function CommunityBoardsSection({
                           onChange={(e) =>
                             handleStatusChange(post.id, e.target.value as RequestStatus)
                           }
-                          className="rounded-lg border border-white/15 bg-[#0B0620] px-2 py-1 text-[11px] text-neutral-200 focus:outline-none"
+                          className="rounded-lg border border-white/15 bg-[#0D1017] px-2 py-1 text-[11px] text-neutral-200 focus:outline-none"
                         >
                           <option value="pending">{t.statusPending}</option>
                           <option value="in_progress">{t.statusInProgress}</option>

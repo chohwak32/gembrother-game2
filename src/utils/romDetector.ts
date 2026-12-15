@@ -211,7 +211,7 @@ const EXT_MAP: Record<string, DetectedRomSystem> = {
   },
   nds: {
     core: 'nds',
-    category: 'gba',
+    category: 'nds',
     platformLabel: 'Nintendo DS',
     controlsHint: '방향키 이동 · Z/X/A/S 버튼 · 마우스 터치 지원 · Enter Start',
   },

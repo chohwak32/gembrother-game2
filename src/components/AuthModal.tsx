@@ -259,9 +259,9 @@ export function AuthModal({
         <div className="flex items-center justify-between gap-3 mb-5">
           <div className="flex items-center gap-2">
             {mode === 'login' ? (
-              <LogIn className="h-5 w-5 text-[#FF2E88]" aria-hidden="true" />
+              <LogIn className="h-5 w-5 text-[#E63946]" aria-hidden="true" />
             ) : (
-              <UserPlus className="h-5 w-5 text-[#FF2E88]" aria-hidden="true" />
+              <UserPlus className="h-5 w-5 text-[#E63946]" aria-hidden="true" />
             )}
             <h2 className="text-base font-bold">
               {mode === 'login' ? t.authLoginTitle : t.authRegisterTitle}
@@ -277,7 +277,7 @@ export function AuthModal({
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#0B0620] p-1 border border-white/10 mb-5">
+        <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#0D1017] p-1 border border-white/10 mb-5">
           <button
             type="button"
             onClick={() => {
@@ -286,7 +286,7 @@ export function AuthModal({
             }}
             className={`rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
               mode === 'login'
-                ? 'bg-[#FF2E88] text-white'
+                ? 'bg-[#E63946] text-white'
                 : 'text-neutral-400 hover:text-white'
             }`}
           >
@@ -300,7 +300,7 @@ export function AuthModal({
             }}
             className={`rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
               mode === 'register'
-                ? 'bg-[#FF2E88] text-white'
+                ? 'bg-[#E63946] text-white'
                 : 'text-neutral-400 hover:text-white'
             }`}
           >
@@ -333,7 +333,7 @@ export function AuthModal({
               onChange={(e) => setUsername(e.target.value)}
               placeholder={t.authUsernamePlaceholder}
               autoComplete="username"
-              className="w-full rounded-xl border border-white/15 bg-[#0B0620] px-3.5 py-2.5 text-sm text-white focus:border-[#FF2E88] focus:outline-none"
+              className="w-full rounded-xl border border-white/15 bg-[#0D1017] px-3.5 py-2.5 text-sm text-white focus:border-[#E63946] focus:outline-none"
             />
           </div>
 
@@ -348,7 +348,7 @@ export function AuthModal({
                   value={nickname}
                   onChange={(e) => setNickname(e.target.value)}
                   placeholder={t.authNicknamePlaceholder}
-                  className="w-full rounded-xl border border-white/15 bg-[#0B0620] px-3.5 py-2.5 text-sm text-white focus:border-[#FF2E88] focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-[#0D1017] px-3.5 py-2.5 text-sm text-white focus:border-[#E63946] focus:outline-none"
                 />
               </div>
 
@@ -361,7 +361,7 @@ export function AuthModal({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={t.authEmailPlaceholder}
-                  className="w-full rounded-xl border border-white/15 bg-[#0B0620] px-3.5 py-2.5 text-sm text-white focus:border-[#FF2E88] focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-[#0D1017] px-3.5 py-2.5 text-sm text-white focus:border-[#E63946] focus:outline-none"
                 />
               </div>
             </>
@@ -392,7 +392,7 @@ export function AuthModal({
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={t.authPasswordPlaceholder}
                 autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                className="w-full rounded-xl border border-white/15 bg-[#0B0620] px-3.5 py-2.5 text-sm text-white focus:border-[#FF2E88] focus:outline-none"
+                className="w-full rounded-xl border border-white/15 bg-[#0D1017] px-3.5 py-2.5 text-sm text-white focus:border-[#E63946] focus:outline-none"
               />
               <KeyRound
                 className="h-4 w-4 text-neutral-500 absolute right-3.5 top-3"
@@ -415,7 +415,7 @@ export function AuthModal({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full rounded-xl bg-[#FF2E88] py-2.5 text-sm font-bold text-white hover:bg-[#E0176F] disabled:opacity-50 transition-colors cursor-pointer"
+            className="w-full rounded-xl bg-[#E63946] py-2.5 text-sm font-bold text-white hover:bg-[#D62839] disabled:opacity-50 transition-colors cursor-pointer"
           >
             {isSubmitting
               ? t.authSubmittingBtn

@@ -42,16 +42,16 @@ const GUEST_VISIBLE_LIMIT = 12;
 
 const TABS: { id: CatalogTab; label: string }[] = [
   { id: 'featured', label: '전체 인기 게임' },
-  { id: 'arcade', label: 'Arcade' },
-  { id: 'nes', label: 'NES' },
-  { id: 'snes', label: 'SNES' },
-  { id: 'genesis', label: 'Genesis' },
-  { id: 'pce', label: 'PCE' },
-  { id: 'gba', label: 'GBA' },
-  { id: 'gb', label: 'GB' },
-  { id: 'nds', label: 'NDS' },
-  { id: 'n64', label: 'N64' },
-  { id: 'psx', label: 'PlayStation' },
+  { id: 'nes', label: 'NES (.nes)' },
+  { id: 'snes', label: 'SNES (.smc/.sfc)' },
+  { id: 'genesis', label: 'Genesis (.md/.gen)' },
+  { id: 'pce', label: 'PCE (.pce)' },
+  { id: 'psx', label: 'PlayStation (.ps1/.bin/.iso/.pbp/.chd)' },
+  { id: 'gba', label: 'GBA (.gba)' },
+  { id: 'gb', label: 'GB (.gb/.gbc)' },
+  { id: 'n64', label: 'N64 (.n64/.z64)' },
+  { id: 'arcade', label: 'Arcade (.zip)' },
+  { id: 'nds', label: 'NDS (.nds)' },
   { id: 'popular', label: 'GemBrother홈' },
   { id: 'favorites', label: '즐겨찾기' },
 ];
@@ -393,7 +393,7 @@ export function CartridgeCatalog({
           <div
             role="tablist"
             aria-label="콘솔 기종 필터"
-            className="flex flex-wrap items-center gap-1 rounded-lg bg-[#1A1040] p-1 border border-white/8"
+            className="flex flex-wrap items-center gap-1 rounded-lg bg-[#171A22] p-1 border border-white/8"
           >
             {TABS.map((tab) => {
               const isActive = selectedTab === tab.id;
@@ -411,7 +411,7 @@ export function CartridgeCatalog({
                   onClick={() => setSelectedTab(tab.id)}
                   className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     isActive
-                      ? 'bg-[#FF2E88] text-white'
+                      ? 'bg-[#E63946] text-white'
                       : 'text-neutral-400 hover:text-white'
                   }`}
                 >
@@ -444,11 +444,11 @@ export function CartridgeCatalog({
             role="dialog"
             aria-modal="true"
             aria-label={`${editingGame.title} 스크린샷 수정`}
-            className="mb-6 rounded-2xl border border-[#FF2E88]/40 bg-[#1A1040] p-5 shadow-xl"
+            className="mb-6 rounded-2xl border border-[#E63946]/40 bg-[#171A22] p-5 shadow-xl"
           >
             <div className="flex items-start justify-between gap-4 mb-4">
               <div>
-                <span className="inline-block rounded bg-[#FF2E88]/15 px-2 py-0.5 text-[11px] font-semibold text-[#FF9CC8]">
+                <span className="inline-block rounded bg-[#E63946]/15 px-2 py-0.5 text-[11px] font-semibold text-[#FCA5A5]">
                   {currentTabLabel} · {editingGame.platform}
                 </span>
                 <h3 className="mt-1 text-base font-bold text-white">
@@ -462,7 +462,7 @@ export function CartridgeCatalog({
                 type="button"
                 onClick={() => setEditingGame(null)}
                 aria-label="스크린샷 수정 닫기"
-                className="rounded-lg border border-white/10 bg-[#0E0826] p-1.5 text-neutral-400 hover:text-white cursor-pointer"
+                className="rounded-lg border border-white/10 bg-[#0F1115] p-1.5 text-neutral-400 hover:text-white cursor-pointer"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -470,7 +470,7 @@ export function CartridgeCatalog({
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
               <div className="md:col-span-5">
-                <div className="aspect-[4/3] w-full overflow-hidden rounded-xl border border-white/10 bg-[#0E0826]">
+                <div className="aspect-[4/3] w-full overflow-hidden rounded-xl border border-white/10 bg-[#0F1115]">
                   <GameArtwork
                     thumbnail={imageUrlInput.trim() || imagePreviewInput}
                     fallbackImage={editingGame.fallbackImage}
@@ -495,9 +495,9 @@ export function CartridgeCatalog({
                   <button
                     type="button"
                     onClick={() => editFileInputRef.current?.click()}
-                    className="inline-flex items-center gap-2 rounded-lg border border-white/12 bg-[#0E0826] px-4 py-2.5 text-xs font-medium text-white hover:border-white/25 cursor-pointer"
+                    className="inline-flex items-center gap-2 rounded-lg border border-white/12 bg-[#0F1115] px-4 py-2.5 text-xs font-medium text-white hover:border-white/25 cursor-pointer"
                   >
-                    <ImagePlus className="h-4 w-4 text-[#FF2E88]" aria-hidden="true" />
+                    <ImagePlus className="h-4 w-4 text-[#E63946]" aria-hidden="true" />
                     <span>이미지 파일 불러오기 (.png, .jpg, .webp)</span>
                   </button>
                 </div>
@@ -525,7 +525,7 @@ export function CartridgeCatalog({
                         }
                       }}
                       placeholder="https://example.com/screenshot.png"
-                      className="w-full rounded-lg border border-white/12 bg-[#0E0826] pl-9 pr-3 py-2 text-xs text-white placeholder:text-neutral-500 focus:border-[#FF2E88] focus:outline-none"
+                      className="w-full rounded-lg border border-white/12 bg-[#0F1115] pl-9 pr-3 py-2 text-xs text-white placeholder:text-neutral-500 focus:border-[#E63946] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -534,7 +534,7 @@ export function CartridgeCatalog({
                   <button
                     type="button"
                     onClick={handleResetScreenshot}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-[#0E0826] px-3.5 py-2 text-xs font-medium text-neutral-300 hover:text-white cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-[#0F1115] px-3.5 py-2 text-xs font-medium text-neutral-300 hover:text-white cursor-pointer"
                   >
                     <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>기본 스크린샷으로 복원</span>
@@ -551,7 +551,7 @@ export function CartridgeCatalog({
                     <button
                       type="button"
                       onClick={handleSaveScreenshot}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF2E88] px-4 py-2 text-xs font-semibold text-white hover:bg-[#E0176F] cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#E63946] px-4 py-2 text-xs font-semibold text-white hover:bg-[#D62839] cursor-pointer"
                     >
                       <Check className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>스크린샷 저장</span>
@@ -564,12 +564,12 @@ export function CartridgeCatalog({
         )}
 
         {isLoading && pagedGames.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-white/8 bg-[#1A1040] py-16 text-neutral-400 gap-3">
-            <Loader2 className="h-6 w-6 animate-spin text-[#FF2E88]" aria-hidden="true" />
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-white/8 bg-[#171A22] py-16 text-neutral-400 gap-3">
+            <Loader2 className="h-6 w-6 animate-spin text-[#E63946]" aria-hidden="true" />
             <p className="text-sm">{t.catalogLoading}</p>
           </div>
         ) : pagedGames.length === 0 ? (
-          <div className="rounded-2xl border border-white/8 bg-[#1A1040] p-12 text-center text-sm text-neutral-400">
+          <div className="rounded-2xl border border-white/8 bg-[#171A22] p-12 text-center text-sm text-neutral-400">
             {selectedTab === 'favorites'
               ? t.catalogEmptyFavorites
               : t.catalogEmptyCategory}
@@ -603,13 +603,13 @@ export function CartridgeCatalog({
                     key={game.id}
                     className={`group flex flex-col overflow-hidden rounded-xl border transition-colors ${
                       isSelected
-                        ? 'border-[#FF2E88]/70 bg-[#1D1250]'
+                        ? 'border-[#E63946]/70 bg-[#1B1F29]'
                         : isLocal
-                          ? 'border-emerald-500/35 bg-[#1A1040] hover:border-emerald-400/60'
-                          : 'border-white/8 bg-[#1A1040] hover:border-white/20'
+                          ? 'border-emerald-500/35 bg-[#171A22] hover:border-emerald-400/60'
+                          : 'border-white/8 bg-[#171A22] hover:border-white/20'
                     }`}
                   >
-                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#0E0826]">
+                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#0F1115]">
                       <button
                         type="button"
                         onClick={() => onSelectGame({ ...game, title: resolvedTitle }, true)}
@@ -641,7 +641,7 @@ export function CartridgeCatalog({
                           }}
                           title="스크린샷 수정"
                           aria-label={`${resolvedTitle} 스크린샷 수정`}
-                          className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-lg bg-black/75 hover:bg-[#FF2E88] px-2.5 py-1.5 text-[11px] font-medium text-white border border-white/15 transition-colors cursor-pointer"
+                          className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-lg bg-black/75 hover:bg-[#E63946] px-2.5 py-1.5 text-[11px] font-medium text-white border border-white/15 transition-colors cursor-pointer"
                         >
                           <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>{t.catalogEditShotBtn}</span>
@@ -680,7 +680,7 @@ export function CartridgeCatalog({
                         </div>
 
                         {isAdmin && renamingGameId === game.id ? (
-                          <div className="mt-1.5 space-y-1 rounded-lg border border-[#FF2E88]/50 bg-[#0E0826] p-2">
+                          <div className="mt-1.5 space-y-1 rounded-lg border border-[#E63946]/50 bg-[#0F1115] p-2">
                             <div className="grid grid-cols-1 gap-1">
                               {(['ko', 'en', 'ja', 'zh'] as const).map((langCode) => {
                                 const langLabels = { ko: 'KO', en: 'EN', ja: 'JA', zh: 'ZH' };
@@ -726,7 +726,7 @@ export function CartridgeCatalog({
                                         }
                                       }}
                                       autoFocus={langCode === locale}
-                                      className="w-full rounded border border-white/15 bg-[#161922] px-1.5 py-0.5 text-[11px] text-white focus:border-[#FF2E88] focus:outline-none"
+                                      className="w-full rounded border border-white/15 bg-[#161922] px-1.5 py-0.5 text-[11px] text-white focus:border-[#E63946] focus:outline-none"
                                     />
                                   </div>
                                 );
@@ -756,7 +756,7 @@ export function CartridgeCatalog({
                                     onRenameGame(game.id, primaryTitle, renameLocalizedDraft);
                                   }
                                 }}
-                                className="rounded bg-[#FF2E88] px-2 py-0.5 text-[10px] font-semibold text-white cursor-pointer"
+                                className="rounded bg-[#E63946] px-2 py-0.5 text-[10px] font-semibold text-white cursor-pointer"
                               >
                                 저장
                               </button>
@@ -793,7 +793,7 @@ export function CartridgeCatalog({
                                   });
                                 }}
                                 title="게임 이름 다국어 변경"
-                                className="shrink-0 rounded border border-white/15 bg-[#0E0826] px-1.5 py-0.5 text-[10px] text-neutral-300 hover:text-white cursor-pointer"
+                                className="shrink-0 rounded border border-white/15 bg-[#0F1115] px-1.5 py-0.5 text-[10px] text-neutral-300 hover:text-white cursor-pointer"
                               >
                                 이름수정
                               </button>
@@ -821,14 +821,14 @@ export function CartridgeCatalog({
                         <button
                           type="button"
                           onClick={() => setPreviewGuideGame({ ...game, title: resolvedTitle })}
-                          className="flex-1 rounded-lg border border-white/10 bg-[#0E0826] px-3 py-2 text-xs font-medium text-neutral-200 transition-colors hover:bg-[#2B1C66] hover:text-white cursor-pointer whitespace-nowrap"
+                          className="flex-1 rounded-lg border border-white/10 bg-[#0F1115] px-3 py-2 text-xs font-medium text-neutral-200 transition-colors hover:bg-[#252A36] hover:text-white cursor-pointer whitespace-nowrap"
                         >
                           {t.catalogPreviewBtn}
                         </button>
                         <button
                           type="button"
                           onClick={() => onSelectGame(game, true)}
-                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#FF2E88] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#E0176F] cursor-pointer whitespace-nowrap"
+                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#E63946] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#D62839] cursor-pointer whitespace-nowrap"
                         >
                           <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
                           <span>{t.catalogPlayBtn}</span>
@@ -848,7 +848,7 @@ export function CartridgeCatalog({
                 <button
                   type="button"
                   onClick={() => onOpenAuthModal('login')}
-                  className="rounded-lg bg-[#FF2E88] px-4 py-2 text-xs font-bold text-white hover:bg-[#E0176F] cursor-pointer whitespace-nowrap"
+                  className="rounded-lg bg-[#E63946] px-4 py-2 text-xs font-bold text-white hover:bg-[#D62839] cursor-pointer whitespace-nowrap"
                 >
                   {t.catalogGuestBtn}
                 </button>
@@ -861,7 +861,7 @@ export function CartridgeCatalog({
                   type="button"
                   disabled={currentPage <= 1}
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  className="rounded-lg border border-white/15 bg-[#1A1040] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2B1C66] disabled:opacity-40 cursor-pointer"
+                  className="rounded-lg border border-white/15 bg-[#171A22] px-4 py-2 text-xs font-semibold text-white hover:bg-[#252A36] disabled:opacity-40 cursor-pointer"
                 >
                   {t.catalogPrevPage}
                 </button>
@@ -872,7 +872,7 @@ export function CartridgeCatalog({
                   type="button"
                   disabled={currentPage >= totalPages}
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  className="rounded-lg border border-white/15 bg-[#1A1040] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2B1C66] disabled:opacity-40 cursor-pointer"
+                  className="rounded-lg border border-white/15 bg-[#171A22] px-4 py-2 text-xs font-semibold text-white hover:bg-[#252A36] disabled:opacity-40 cursor-pointer"
                 >
                   {t.catalogNextPage}
                 </button>
@@ -895,12 +895,12 @@ export function CartridgeCatalog({
             >
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-2xl overflow-hidden rounded-2xl border border-white/15 bg-[#150D38] shadow-2xl"
+                className="w-full max-w-2xl overflow-hidden rounded-2xl border border-white/15 bg-[#151821] shadow-2xl"
               >
                 <div className="flex items-start justify-between gap-4 border-b border-white/10 px-6 py-4">
                   <div>
                     <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-400">
-                      <span className="rounded bg-[#FF2E88]/20 px-2 py-0.5 font-semibold text-[#FF9CC8]">
+                      <span className="rounded bg-[#E63946]/20 px-2 py-0.5 font-semibold text-[#FCA5A5]">
                         {previewGuideGame.platform}
                       </span>
                       {previewGuideGame.genre && <span>{previewGuideGame.genre}</span>}
@@ -924,7 +924,7 @@ export function CartridgeCatalog({
                     type="button"
                     onClick={() => setPreviewGuideGame(null)}
                     aria-label="팝업 닫기"
-                    className="rounded-lg border border-white/10 bg-[#0E0826] p-1.5 text-neutral-400 hover:text-white cursor-pointer"
+                    className="rounded-lg border border-white/10 bg-[#0F1115] p-1.5 text-neutral-400 hover:text-white cursor-pointer"
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -932,7 +932,7 @@ export function CartridgeCatalog({
 
                 <div className="max-h-[70vh] space-y-5 overflow-y-auto px-6 py-5 text-sm text-neutral-200">
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-12 items-center">
-                    <div className="sm:col-span-5 aspect-[4/3] overflow-hidden rounded-xl border border-white/10 bg-[#0E0826]">
+                    <div className="sm:col-span-5 aspect-[4/3] overflow-hidden rounded-xl border border-white/10 bg-[#0F1115]">
                       <GameArtwork
                         thumbnail={customThumbnails[previewGuideGame.id] ?? customThumbnails[previewGuideGame.pageUrl] ?? previewGuideGame.thumbnail}
                         fallbackImage={previewGuideGame.fallbackImage}
@@ -941,14 +941,14 @@ export function CartridgeCatalog({
                       />
                     </div>
                     <div className="sm:col-span-7 space-y-2">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-[#FF9CC8]">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-[#FCA5A5]">
                         게임 소개 / Overview
                       </h4>
                       <p className="leading-relaxed text-neutral-200">{guide.intro}</p>
                     </div>
                   </div>
 
-                  <div className="rounded-xl border border-white/8 bg-[#0E0826]/80 p-4 space-y-1.5">
+                  <div className="rounded-xl border border-white/8 bg-[#0F1115]/80 p-4 space-y-1.5">
                     <h4 className="text-xs font-bold uppercase tracking-wider text-amber-300">
                       역사 및 배경 / History
                     </h4>
@@ -1035,7 +1035,7 @@ export function CartridgeCatalog({
                       setPreviewGuideGame(null);
                       onSelectGame(target, false);
                     }}
-                    className="rounded-lg border border-white/15 bg-[#1D1250] px-4 py-2 text-xs font-medium text-neutral-200 hover:text-white cursor-pointer"
+                    className="rounded-lg border border-white/15 bg-[#1A1F2B] px-4 py-2 text-xs font-medium text-neutral-200 hover:text-white cursor-pointer"
                   >
                     플레이어에 불러오기
                   </button>
@@ -1046,7 +1046,7 @@ export function CartridgeCatalog({
                       setPreviewGuideGame(null);
                       onSelectGame(target, true);
                     }}
-                    className="rounded-lg bg-[#FF2E88] px-4 py-2 text-xs font-semibold text-white hover:bg-[#E0176F] cursor-pointer"
+                    className="rounded-lg bg-[#E63946] px-4 py-2 text-xs font-semibold text-white hover:bg-[#D62839] cursor-pointer"
                   >
                     바로 실행
                   </button>
