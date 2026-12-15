@@ -4,8 +4,10 @@ export type PlatformCategory =
   | 'nes'
   | 'snes'
   | 'genesis'
+  | 'pce'
   | 'gba'
   | 'gb'
+  | 'gbc'
   | 'nds'
   | 'n64'
   | 'psx'
@@ -20,9 +22,38 @@ export interface LocalRomConfig {
   isPersistedInDb?: boolean;
 }
 
+export type LocalizedGameTitles = Partial<Record<'ko' | 'en' | 'ja' | 'zh', string>>;
+
+export function resolveLocalizedGameTitle(
+  game: { id?: string; pageUrl?: string; title: string; localizedTitles?: LocalizedGameTitles },
+  locale: 'ko' | 'en' | 'ja' | 'zh',
+  customTitles?: Record<string, string>,
+  customLocalizedTitles?: Record<string, LocalizedGameTitles>
+): string {
+  const byMap =
+    (game.id && customLocalizedTitles?.[game.id]) ||
+    (game.pageUrl && customLocalizedTitles?.[game.pageUrl]) ||
+    game.localizedTitles;
+  if (byMap) {
+    const picked =
+      byMap[locale] ||
+      byMap.ko ||
+      byMap.en ||
+      byMap.ja ||
+      byMap.zh;
+    if (picked && picked.trim()) return picked.trim();
+  }
+  const flat =
+    (game.id && customTitles?.[game.id]) ||
+    (game.pageUrl && customTitles?.[game.pageUrl]);
+  if (flat && flat.trim()) return flat.trim();
+  return game.title;
+}
+
 export interface RetroGame {
   id: string;
   title: string;
+  localizedTitles?: LocalizedGameTitles;
   platform: string;
   category?: PlatformCategory;
   genre?: string;

@@ -10,7 +10,8 @@ import {
   Check,
   Link2,
 } from 'lucide-react';
-import type { PlatformCategory, RetroGame } from '../types/game';
+import type { LocalizedGameTitles, PlatformCategory, RetroGame } from '../types/game';
+import { resolveLocalizedGameTitle } from '../types/game';
 import { FEATURED_GAMES, pickFallbackArt } from '../data/featuredGames';
 import { GameArtwork } from './GameArtwork';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -24,10 +25,11 @@ interface CartridgeCatalogProps {
   preferredTab?: CatalogTab;
   customThumbnails: Record<string, string>;
   customTitles?: Record<string, string>;
+  customLocalizedTitles?: Record<string, LocalizedGameTitles>;
   onSelectGame: (game: RetroGame, autoPlay: boolean) => void;
   onToggleFavorite: (game: RetroGame) => void;
   onUpdateGameThumbnail: (gameId: string, newThumbnail: string | undefined) => void;
-  onRenameGame?: (gameId: string, newTitle: string) => void;
+  onRenameGame?: (gameId: string, newTitle: string, localizedTitles?: LocalizedGameTitles) => void;
   onDeleteGame?: (gameId: string) => void;
   onOpenAuthModal: (mode?: 'login' | 'register') => void;
 }
@@ -43,6 +45,7 @@ const TABS: { id: CatalogTab; label: string }[] = [
   { id: 'nes', label: 'NES' },
   { id: 'snes', label: 'SNES' },
   { id: 'genesis', label: 'Genesis' },
+  { id: 'pce', label: 'PCE' },
   { id: 'gba', label: 'GBA' },
   { id: 'gb', label: 'GB' },
   { id: 'nds', label: 'NDS' },
@@ -61,6 +64,7 @@ export function CartridgeCatalog({
   preferredTab,
   customThumbnails,
   customTitles: rawCustomTitles,
+  customLocalizedTitles: rawCustomLocalizedTitles,
   onSelectGame,
   onToggleFavorite,
   onUpdateGameThumbnail,
@@ -69,8 +73,9 @@ export function CartridgeCatalog({
   onOpenAuthModal,
   storageDiag,
 }: CartridgeCatalogProps) {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const customTitles = rawCustomTitles ?? {};
+  const customLocalizedTitles = rawCustomLocalizedTitles ?? {};
   const [selectedTab, setSelectedTab] = useState<CatalogTab>('featured');
   const [remoteGames, setRemoteGames] = useState<RetroGame[]>([]);
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -83,6 +88,7 @@ export function CartridgeCatalog({
   const editFileInputRef = useRef<HTMLInputElement | null>(null);
   const [renamingGameId, setRenamingGameId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState<string>('');
+  const [renameLocalizedDraft, setRenameLocalizedDraft] = useState<LocalizedGameTitles>({});
 
   useEffect(() => {
     if (preferredTab) {
@@ -191,6 +197,7 @@ export function CartridgeCatalog({
       if (v === 'fc' || v === 'famicom' || v === 'nes') return 'nes';
       if (v === 'sfc' || v === 'super famicom' || v === 'snes') return 'snes';
       if (v === 'md' || v === 'megadrive' || v === 'mega drive' || v === 'genesis' || v === 'sega') return 'genesis';
+      if (v === 'pce' || v === 'pc engine' || v === 'pc-engine' || v === 'turbografx' || v === 'turbografx-16' || v === 'sgx' || v === 'supergrafx') return 'pce';
       if (v === 'gba' || v === 'game boy advance') return 'gba';
       if (v === 'nds' || v === 'nintendo ds' || v === 'dsi') return 'nds';
       if (v === 'gb' || v === 'game boy') return 'gb';
@@ -207,6 +214,7 @@ export function CartridgeCatalog({
     if (p.includes('nes') || p.includes('famicom') || p.includes('fc')) return 'nes';
     if (p.includes('snes') || p.includes('super') || p.includes('sfc')) return 'snes';
     if (p.includes('genesis') || p.includes('mega') || p.includes('sega') || p === 'md') return 'genesis';
+    if (p.includes('pce') || p.includes('pc engine') || p.includes('turbografx') || p.includes('supergrafx')) return 'pce';
     if (p.includes('gba') || p.includes('advance')) return 'gba';
     if (p.includes('nds') || p.includes('nintendo ds') || p.includes('dsi')) return 'nds';
     if ((p.includes('game boy') || p === 'gb') && !p.includes('advance') && !p.includes('color')) return 'gb';
@@ -233,6 +241,18 @@ export function CartridgeCatalog({
     return uploadedGames.filter((ug) => resolveGameTab(ug) === selectedTab);
   }, [uploadedGames, selectedTab]);
 
+  const isPlayableSlot = (g: RetroGame): boolean => {
+    if (!g || !g.id || !g.title) return false;
+    if (String(g.pageUrl || '').startsWith('local://')) return false;
+    if (g.id.startsWith('local-') && g.id.endsWith('-demo') && !g.localRom?.blobUrl && !g.embedUrl) {
+      return false;
+    }
+    const hasRom = Boolean(g.localRom?.blobUrl && String(g.localRom.blobUrl).trim());
+    const hasEmbed = Boolean(g.embedUrl && String(g.embedUrl).trim());
+    const hasHttpPage = /^https?:\/\//i.test(String(g.pageUrl || '').trim());
+    return hasRom || hasEmbed || hasHttpPage;
+  };
+
   const builtInCategoryGames = useMemo(() => {
     let deletedSet = new Set<string>();
     try {
@@ -243,32 +263,32 @@ export function CartridgeCatalog({
       // ignore
     }
     const activeFeatured = FEATURED_GAMES.filter(
-      (g) => !deletedSet.has(g.id) && !deletedSet.has(g.pageUrl)
+      (g) => !deletedSet.has(g.id) && !deletedSet.has(g.pageUrl) && isPlayableSlot(g)
     );
     if (selectedTab === 'featured' || selectedTab === 'popular') return activeFeatured;
-    if (selectedTab === 'favorites') return favorites;
+    if (selectedTab === 'favorites') return favorites.filter(isPlayableSlot);
     return activeFeatured.filter((g) => g.category === selectedTab);
   }, [selectedTab, favorites, uploadedGames]);
 
   const displayedGames = useMemo(() => {
-    if (selectedTab === 'favorites') return favorites;
+    if (selectedTab === 'favorites') return favorites.filter(isPlayableSlot);
     const seenIds = new Set<string>();
     const combined: RetroGame[] = [];
 
     for (const g of matchingUploadedGames) {
-      if (!seenIds.has(g.id)) {
+      if (!seenIds.has(g.id) && isPlayableSlot(g)) {
         seenIds.add(g.id);
         combined.push(g);
       }
     }
     for (const g of builtInCategoryGames) {
-      if (!seenIds.has(g.id)) {
+      if (!seenIds.has(g.id) && isPlayableSlot(g)) {
         seenIds.add(g.id);
         combined.push(g);
       }
     }
     for (const g of remoteGames) {
-      if (!seenIds.has(g.id)) {
+      if (!seenIds.has(g.id) && isPlayableSlot(g)) {
         seenIds.add(g.id);
         combined.push(g);
       }
@@ -547,7 +567,7 @@ export function CartridgeCatalog({
                     <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#0F1115]">
                       <button
                         type="button"
-                        onClick={() => onSelectGame({ ...game, title: customTitles[game.id] ?? customTitles[game.pageUrl] ?? game.title }, true)}
+                        onClick={() => onSelectGame({ ...game, title: resolveLocalizedGameTitle(game, locale, customTitles, customLocalizedTitles) }, true)}
                         className="h-full w-full block text-left cursor-pointer"
                         aria-label={`${game.title} 바로 실행`}
                       >
@@ -615,50 +635,119 @@ export function CartridgeCatalog({
                         </div>
 
                         {isAdmin && renamingGameId === game.id ? (
-                          <div className="mt-1.5 flex items-center gap-1">
-                            <input
-                              type="text"
-                              value={renameDraft}
-                              onChange={(e) => setRenameDraft(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') {
-                                  e.preventDefault();
-                                  const trimmed = renameDraft.trim();
+                          <div className="mt-1.5 space-y-1 rounded-lg border border-[#E63946]/50 bg-[#0F1115] p-2">
+                            <div className="grid grid-cols-1 gap-1">
+                              {(['ko', 'en', 'ja', 'zh'] as const).map((langCode) => {
+                                const langLabels = { ko: 'KO', en: 'EN', ja: 'JA', zh: 'ZH' };
+                                const placeholders = {
+                                  ko: '한국어 게임명 (기본)',
+                                  en: 'English Title',
+                                  ja: '日本語タイトル',
+                                  zh: '中文游戏名称',
+                                };
+                                return (
+                                  <div key={langCode} className="flex items-center gap-1">
+                                    <span className="w-6 shrink-0 text-[10px] font-bold text-neutral-400">
+                                      {langLabels[langCode]}
+                                    </span>
+                                    <input
+                                      type="text"
+                                      value={renameLocalizedDraft[langCode] ?? ''}
+                                      placeholder={placeholders[langCode]}
+                                      onChange={(e) => {
+                                        const val = e.target.value;
+                                        setRenameLocalizedDraft((prev) => ({ ...prev, [langCode]: val }));
+                                        if (langCode === locale || langCode === 'ko') {
+                                          setRenameDraft(val);
+                                        }
+                                      }}
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Enter') {
+                                          e.preventDefault();
+                                          const primaryTitle = (
+                                            renameLocalizedDraft.ko ||
+                                            renameLocalizedDraft[locale] ||
+                                            renameLocalizedDraft.en ||
+                                            renameLocalizedDraft.ja ||
+                                            renameLocalizedDraft.zh ||
+                                            renameDraft
+                                          ).trim();
+                                          setRenamingGameId(null);
+                                          if (primaryTitle && onRenameGame) {
+                                            onRenameGame(game.id, primaryTitle, renameLocalizedDraft);
+                                          }
+                                        } else if (e.key === 'Escape') {
+                                          setRenamingGameId(null);
+                                        }
+                                      }}
+                                      autoFocus={langCode === locale}
+                                      className="w-full rounded border border-white/15 bg-[#161922] px-1.5 py-0.5 text-[11px] text-white focus:border-[#E63946] focus:outline-none"
+                                    />
+                                  </div>
+                                );
+                              })}
+                            </div>
+                            <div className="flex justify-end gap-1 pt-0.5">
+                              <button
+                                type="button"
+                                onClick={() => setRenamingGameId(null)}
+                                className="rounded border border-white/15 px-2 py-0.5 text-[10px] text-neutral-300 hover:text-white cursor-pointer"
+                              >
+                                취소
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const primaryTitle = (
+                                    renameLocalizedDraft.ko ||
+                                    renameLocalizedDraft[locale] ||
+                                    renameLocalizedDraft.en ||
+                                    renameLocalizedDraft.ja ||
+                                    renameLocalizedDraft.zh ||
+                                    renameDraft
+                                  ).trim();
                                   setRenamingGameId(null);
-                                  if (trimmed && onRenameGame) onRenameGame(game.id, trimmed);
-                                } else if (e.key === 'Escape') {
-                                  setRenamingGameId(null);
-                                }
-                              }}
-                              autoFocus
-                              className="w-full rounded border border-[#E63946]/70 bg-[#0F1115] px-2 py-1 text-xs text-white focus:outline-none"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const trimmed = renameDraft.trim();
-                                setRenamingGameId(null);
-                                if (trimmed && onRenameGame) onRenameGame(game.id, trimmed);
-                              }}
-                              className="rounded bg-[#E63946] px-2 py-1 text-[11px] font-semibold text-white cursor-pointer"
-                            >
-                              저장
-                            </button>
+                                  if (primaryTitle && onRenameGame) {
+                                    onRenameGame(game.id, primaryTitle, renameLocalizedDraft);
+                                  }
+                                }}
+                                className="rounded bg-[#E63946] px-2 py-0.5 text-[10px] font-semibold text-white cursor-pointer"
+                              >
+                                저장
+                              </button>
+                            </div>
                           </div>
                         ) : (
                           <div className="mt-1.5 flex items-start justify-between gap-1.5">
                             <h3 className="line-clamp-2 text-sm font-semibold text-white">
-                              {customTitles[game.id] ?? customTitles[game.pageUrl] ?? game.title}
+                              {resolveLocalizedGameTitle(game, locale, customTitles, customLocalizedTitles)}
                             </h3>
                             {isAdmin && onRenameGame && (
                               <button
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
+                                  const existingLoc =
+                                    customLocalizedTitles[game.id] ||
+                                    customLocalizedTitles[game.pageUrl] ||
+                                    game.localizedTitles ||
+                                    {};
+                                  const currentTitle = resolveLocalizedGameTitle(
+                                    game,
+                                    locale,
+                                    customTitles,
+                                    customLocalizedTitles
+                                  );
                                   setRenamingGameId(game.id);
-                                  setRenameDraft(customTitles[game.id] ?? customTitles[game.pageUrl] ?? game.title);
+                                  setRenameDraft(currentTitle);
+                                  setRenameLocalizedDraft({
+                                    ko: existingLoc.ko ?? (locale === 'ko' ? currentTitle : game.title),
+                                    en: existingLoc.en ?? (locale === 'en' ? currentTitle : ''),
+                                    ja: existingLoc.ja ?? (locale === 'ja' ? currentTitle : ''),
+                                    zh: existingLoc.zh ?? (locale === 'zh' ? currentTitle : ''),
+                                  });
                                 }}
-                                title="게임 이름 변경"
+                                title="게임 이름 다국어 변경"
                                 className="shrink-0 rounded border border-white/15 bg-[#0F1115] px-1.5 py-0.5 text-[10px] text-neutral-300 hover:text-white cursor-pointer"
                               >
                                 이름수정
@@ -686,7 +775,7 @@ export function CartridgeCatalog({
                       <div className="mt-4 flex items-center gap-2">
                         <button
                           type="button"
-                          onClick={() => onSelectGame({ ...game, title: customTitles[game.id] ?? customTitles[game.pageUrl] ?? game.title }, false)}
+                          onClick={() => onSelectGame({ ...game, title: resolveLocalizedGameTitle(game, locale, customTitles, customLocalizedTitles) }, false)}
                           className="flex-1 rounded-lg border border-white/10 bg-[#0F1115] px-3 py-2 text-xs font-medium text-neutral-200 transition-colors hover:bg-[#252A36] hover:text-white cursor-pointer whitespace-nowrap"
                         >
                           {t.catalogPreviewBtn}

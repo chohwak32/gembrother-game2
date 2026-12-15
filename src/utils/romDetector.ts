@@ -108,13 +108,13 @@ const EXT_MAP: Record<string, DetectedRomSystem> = {
   // PC Engine / TurboGrafx-16
   pce: {
     core: 'pce',
-    category: 'arcade',
+    category: 'pce',
     platformLabel: 'PC Engine / TurboGrafx-16',
     controlsHint: '방향키 이동 · Z(II) / X(I) 버튼 · Shift Select · Enter Run',
   },
   sgx: {
     core: 'pce',
-    category: 'arcade',
+    category: 'pce',
     platformLabel: 'PC Engine SuperGrafx',
     controlsHint: '방향키 이동 · Z(II) / X(I) 버튼 · Shift Select · Enter Run',
   },
@@ -231,9 +231,11 @@ export const CATEGORY_LABELS: Record<Exclude<PlatformCategory, 'favorites'>, str
   nes: 'NES',
   snes: 'SNES',
   genesis: 'Genesis',
+  pce: 'PCE',
   gba: 'GBA',
   gb: 'GB',
   gbc: 'GBC',
+  nds: 'NDS',
   n64: 'N64',
   psx: 'PlayStation',
 };

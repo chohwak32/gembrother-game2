@@ -98,6 +98,7 @@ function inferPlatformFromKey(key) {
   if (lower.endsWith(".gb")) return "GB";
   if (lower.endsWith(".z64") || lower.endsWith(".n64") || lower.endsWith(".v64")) return "N64";
   if (lower.endsWith(".md") || lower.endsWith(".gen")) return "MD";
+  if (lower.endsWith(".pce") || lower.endsWith(".sgx")) return "PCE";
   if (lower.endsWith(".chd") || lower.endsWith(".cue") || lower.endsWith(".pbp") || lower.endsWith(".iso")) return "PSX";
   if (lower.endsWith(".zip") || lower.endsWith(".7z")) return "ARCADE";
   return "NES";
@@ -457,14 +458,35 @@ export default {
           }
         }
         const mergedTitleOverrides = {};
+        const mergedLocalizedOverrides = {};
         for (const db of targets) {
           const tRes = await db.prepare('SELECT * FROM "game_titles" LIMIT 2000').all().catch(function () { return { results: [] }; });
           for (const row of (tRes && tRes.results ? tRes.results : [])) {
-            if (row.game_id && row.title) mergedTitleOverrides[String(row.game_id)] = String(row.title);
+            if (row.game_id && row.title) {
+              const gid = String(row.game_id);
+              mergedTitleOverrides[gid] = String(row.title);
+              if (row.localized_titles) {
+                try {
+                  const parsed = JSON.parse(String(row.localized_titles));
+                  if (parsed && typeof parsed === "object") {
+                    mergedLocalizedOverrides[gid] = parsed;
+                  }
+                } catch {}
+              }
+            }
           }
         }
-        const games = Array.from(gameMap.values());
-        return json({ ok: true, games: games, customThumbnails: customThumbnails, customTitles: mergedTitleOverrides });
+        const games = Array.from(gameMap.values()).map(function (g) {
+          const loc = mergedLocalizedOverrides[g.id] || (g.localRom && g.localRom.r2Key ? mergedLocalizedOverrides["r2://" + g.localRom.r2Key] : undefined);
+          return loc ? Object.assign({}, g, { localizedTitles: loc }) : g;
+        });
+        return json({
+          ok: true,
+          games: games,
+          customThumbnails: customThumbnails,
+          customTitles: mergedTitleOverrides,
+          customLocalizedTitles: mergedLocalizedOverrides
+        });
       }
 
       const thumbMatch = path.match(/^\/api\/db\/games\/([^/]+)\/thumbnail$/i);
@@ -472,7 +494,26 @@ export default {
       if (request.method === "PATCH" && titleMatch) {
         const gameId = decodeURIComponent(titleMatch[1]);
         const body = await request.json().catch(function () { return {}; });
-        const nextTitle = body && typeof body.title === "string" ? body.title.trim() : "";
+        const rawLocalized = body && body.localizedTitles && typeof body.localizedTitles === "object" ? body.localizedTitles : null;
+        const cleanLocalized = {};
+        if (rawLocalized) {
+          for (const lang of ["ko", "en", "ja", "zh"]) {
+            if (typeof rawLocalized[lang] === "string" && rawLocalized[lang].trim()) {
+              cleanLocalized[lang] = rawLocalized[lang].trim();
+            }
+          }
+        }
+        const nextTitle =
+          (body && typeof body.title === "string" ? body.title.trim() : "") ||
+          cleanLocalized.ko ||
+          cleanLocalized.en ||
+          cleanLocalized.ja ||
+          cleanLocalized.zh ||
+          "";
+        if (nextTitle && !cleanLocalized.ko && !rawLocalized) {
+          cleanLocalized.ko = nextTitle;
+        }
+        const localizedJson = Object.keys(cleanLocalized).length > 0 ? JSON.stringify(cleanLocalized) : null;
         const r2Key = body && typeof body.r2Key === "string" ? body.r2Key.trim() : "";
         const pageUrl = body && typeof body.pageUrl === "string" ? body.pageUrl.trim() : "";
         const platform = body && typeof body.platform === "string" && body.platform.trim() ? body.platform.trim() : "ARCADE";
@@ -491,15 +532,26 @@ export default {
 
         for (const db of targets) {
           await db
-            .prepare('CREATE TABLE IF NOT EXISTS "game_titles" (game_id TEXT PRIMARY KEY, title TEXT NOT NULL, updated_at INTEGER)')
+            .prepare('CREATE TABLE IF NOT EXISTS "game_titles" (game_id TEXT PRIMARY KEY, title TEXT NOT NULL, localized_titles TEXT, updated_at INTEGER)')
+            .run()
+            .catch(function () {});
+          await db
+            .prepare('ALTER TABLE "game_titles" ADD COLUMN localized_titles TEXT')
             .run()
             .catch(function () {});
           for (const ak of aliasKeys) {
-            await db
-              .prepare('INSERT OR REPLACE INTO "game_titles" (game_id, title, updated_at) VALUES (?, ?, ?)')
-              .bind(ak, nextTitle, Date.now())
+            let saved = await db
+              .prepare('INSERT OR REPLACE INTO "game_titles" (game_id, title, localized_titles, updated_at) VALUES (?, ?, ?, ?)')
+              .bind(ak, nextTitle, localizedJson, Date.now())
               .run()
-              .catch(function () {});
+              .catch(function () { return null; });
+            if (!saved || saved.success === false) {
+              await db
+                .prepare('INSERT OR REPLACE INTO "game_titles" (game_id, title, updated_at) VALUES (?, ?, ?)')
+                .bind(ak, nextTitle, Date.now())
+                .run()
+                .catch(function () {});
+            }
           }
 
           let upd = await db

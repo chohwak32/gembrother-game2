@@ -17,7 +17,9 @@ import {
   FolderUp,
   LogOut,
 } from 'lucide-react';
-import type { PlatformCategory, RetroGame } from '../types/game';
+import type { LocalizedGameTitles, PlatformCategory, RetroGame } from '../types/game';
+import { resolveLocalizedGameTitle } from '../types/game';
+import { useLanguage } from '../contexts/LanguageContext';
 import { pickFallbackArt } from '../data/featuredGames';
 import { GameArtwork } from './GameArtwork';
 import {
@@ -35,6 +37,8 @@ interface RomUploaderBarProps {
   onAdminAuthChange: (isAdmin: boolean) => void;
   uploadedGames: RetroGame[];
   customThumbnails: Record<string, string>;
+  customTitles?: Record<string, string>;
+  customLocalizedTitles?: Record<string, LocalizedGameTitles>;
   activeGameId: string;
   isDbLoading: boolean;
   onUploadRomGame: (
@@ -75,6 +79,7 @@ const CATEGORY_OPTIONS: {
   { value: 'nes', label: '메뉴: NES' },
   { value: 'snes', label: '메뉴: SNES' },
   { value: 'genesis', label: '메뉴: Genesis' },
+  { value: 'pce', label: '메뉴: PCE' },
   { value: 'gba', label: '메뉴: GBA' },
   { value: 'gb', label: '메뉴: GB' },
   { value: 'nds', label: '메뉴: NDS' },
@@ -88,6 +93,8 @@ export function RomUploaderBar({
   onAdminAuthChange,
   uploadedGames,
   customThumbnails,
+  customTitles = {},
+  customLocalizedTitles = {},
   activeGameId,
   isDbLoading,
   onUploadRomGame,
@@ -97,6 +104,7 @@ export function RomUploaderBar({
   onUpdateGameThumbnail,
   onRenameGame,
 }: RomUploaderBarProps) {
+  const { locale } = useLanguage();
   const archiveImportRef = useRef<HTMLInputElement | null>(null);
   const [isExporting, setIsExporting] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -679,7 +687,7 @@ export function RomUploaderBar({
                         ) : (
                           <div className="flex items-center gap-1 min-w-0">
                             <p className="truncate text-sm font-semibold text-white">
-                              {game.title}
+                              {resolveLocalizedGameTitle(game, locale, customTitles, customLocalizedTitles)}
                             </p>
                             {isAdmin && onRenameGame && (
                               <button

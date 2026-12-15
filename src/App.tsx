@@ -11,7 +11,8 @@ import { ControlsGuide } from './components/ControlsGuide';
 import { AdSenseInfoSection } from './components/AdSenseInfoSection';
 import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
 import { FEATURED_GAMES } from './data/featuredGames';
-import type { PlatformCategory, RetroGame, UserAccount } from './types/game';
+import type { LocalizedGameTitles, PlatformCategory, RetroGame, UserAccount } from './types/game';
+import { resolveLocalizedGameTitle } from './types/game';
 import {
   loadAllGamesFromIndexedDb,
   loadR2ObjectsList,
@@ -97,7 +98,9 @@ function LocalizedFooter() {
 }
 
 export default function App() {
+  const { locale } = useLanguage();
   const [customTitles, setCustomTitles] = useState<Record<string, string>>({});
+  const [customLocalizedTitles, setCustomLocalizedTitles] = useState<Record<string, LocalizedGameTitles>>({});
   const [customThumbnails, setCustomThumbnails] = useState<Record<string, string>>(
     () => {
       try {
@@ -251,6 +254,9 @@ export default function App() {
           if (data.customTitles && typeof data.customTitles === 'object') {
             serverTitles = data.customTitles;
           }
+          if (data.customLocalizedTitles && typeof data.customLocalizedTitles === 'object') {
+            setCustomLocalizedTitles((prev) => ({ ...prev, ...data.customLocalizedTitles }));
+          }
           const records: ServerDbGameRecord[] = Array.isArray(data.games)
             ? data.games
             : [];
@@ -317,7 +323,8 @@ export default function App() {
               NES: 'nes', FC: 'nes', FAMICOM: 'nes',
               SNES: 'snes', SFC: 'snes',
               MD: 'genesis', GENESIS: 'genesis', MEGADRIVE: 'genesis',
-              GBA: 'gba', NDS: 'nds', GB: 'gb',
+              PCE: 'pce', PCENGINE: 'pce', TURBOGRAFX: 'pce', SGX: 'pce',
+              GBA: 'gba', NDS: 'nds', GB: 'gb', GBC: 'gbc',
               N64: 'n64', PSX: 'psx', PS1: 'psx',
               ARCADE: 'arcade', MAME: 'arcade', CPS1: 'arcade', CPS2: 'arcade', NEOGEO: 'arcade',
             };
@@ -407,10 +414,14 @@ export default function App() {
       );
 
       setActiveGame((prev) => {
-        const updatedThumb = mergedThumbs[prev.id];
-        const updatedTitle = serverTitles[prev.id] || serverTitles[prev.pageUrl];
+        const isPlaceholder =
+          String(prev.pageUrl || '').startsWith('local://') && !prev.localRom?.blobUrl;
+        const base =
+          isPlaceholder && mergedGamesList.length > 0 ? mergedGamesList[0] : prev;
+        const updatedThumb = mergedThumbs[base.id] || mergedThumbs[base.pageUrl];
+        const updatedTitle = serverTitles[base.id] || serverTitles[base.pageUrl];
         return {
-          ...prev,
+          ...base,
           ...(updatedThumb ? { thumbnail: updatedThumb } : {}),
           ...(updatedTitle ? { title: updatedTitle } : {}),
         };
@@ -500,7 +511,7 @@ export default function App() {
     }
   };
 
-  const handleRenameGame = async (gameId: string, newTitle: string) => {
+  const handleRenameGame = async (gameId: string, newTitle: string, localizedTitles?: LocalizedGameTitles) => {
     const trimmed = newTitle.trim();
     if (!trimmed) return;
 
@@ -517,12 +528,29 @@ export default function App() {
         return m ? decodeURIComponent(m[1]) : undefined;
       })();
 
+    const normalizedLocalized: LocalizedGameTitles | undefined = localizedTitles
+      ? Object.fromEntries(
+          Object.entries(localizedTitles)
+            .filter(([, v]) => typeof v === 'string' && v.trim().length > 0)
+            .map(([k, v]) => [k, v!.trim()])
+        )
+      : undefined;
+
     setCustomTitles((prev) => {
       const next = { ...prev, [gameId]: trimmed };
       if (targetGame?.pageUrl) next[targetGame.pageUrl] = trimmed;
       if (r2Key) next[`r2://${r2Key}`] = trimmed;
       return next;
     });
+
+    if (normalizedLocalized && Object.keys(normalizedLocalized).length > 0) {
+      setCustomLocalizedTitles((prev) => {
+        const next = { ...prev, [gameId]: normalizedLocalized };
+        if (targetGame?.pageUrl) next[targetGame.pageUrl] = normalizedLocalized;
+        if (r2Key) next[`r2://${r2Key}`] = normalizedLocalized;
+        return next;
+      });
+    }
 
     setUploadedGames((prev) =>
       prev.map((g) => (g.id === gameId ? { ...g, title: trimmed } : g))
@@ -540,6 +568,7 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title: trimmed,
+          localizedTitles: normalizedLocalized,
           r2Key,
           pageUrl: targetGame?.pageUrl,
           platform: targetGame?.platform || 'ARCADE',
@@ -922,7 +951,7 @@ export default function App() {
           onRenameGame={handleRenameGame}
           onDeleteGame={handleDeleteGame}
           onOpenAuthModal={handleOpenAuthModal}
-          game={activeGame}
+          game={{ ...activeGame, title: resolveLocalizedGameTitle(activeGame, locale, customTitles, customLocalizedTitles) }}
           isPlaying={isPlaying}
           isResolving={isResolving}
           resolveError={resolveError}
@@ -938,6 +967,7 @@ export default function App() {
           uploadedGames={uploadedGames}
           customThumbnails={customThumbnails}
           customTitles={customTitles}
+          customLocalizedTitles={customLocalizedTitles}
           activeGameId={activeGame.id}
           isDbLoading={isDbLoading}
           onUploadRomGame={handleUploadRomGame}
@@ -957,10 +987,14 @@ export default function App() {
           uploadedGames={uploadedGames}
           preferredTab={preferredCatalogTab}
           customThumbnails={customThumbnails}
+          customTitles={customTitles}
+          customLocalizedTitles={customLocalizedTitles}
           storageDiag={storageDiag}
           onSelectGame={handleSelectGame}
           onToggleFavorite={handleToggleFavorite}
           onUpdateGameThumbnail={handleUpdateGameThumbnail}
+          onRenameGame={handleRenameGame}
+          onDeleteGame={handleDeleteGame}
         />
 
         <CommunityBoardsSection
