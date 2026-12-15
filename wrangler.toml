@@ -22,4 +22,4 @@ binding = "ROM_BUCKET"
 bucket_name = "gembrother-rom-storage"
 
 [vars]
-MAIL_FROM = "GemBrother <onboarding@resend.dev>"
+MAIL_FROM = "noreply@gembrother.com.de"
