@@ -244,7 +244,7 @@ const TRANSLATIONS: Record<SiteLocale, Translations> = {
     playerMemberBenefitBadge: '회원 혜택',
     playerMemberBenefitDesc:
       'GEMBROTHER 레트로게임 & 프리뷰 회원은 기종별 전체 ROM 열람 및 페이지 탐색(페이지당 12개), 게임 댓글 작성, 게임 요청·자유게시판 글쓰기 기능을 모두 이용할 수 있습니다.',
-    playerGuestSummary: '비회원: ROM 5개 프리뷰 · 댓글/게시판 읽기 전용',
+    playerGuestSummary: '비회원: ROM 12개 프리뷰 · 댓글/게시판 읽기 전용',
 
     commentsHeadingSuffix: '댓글',
     commentsMemberOnly: '회원 전용 작성',
@@ -294,11 +294,11 @@ const TRANSLATIONS: Record<SiteLocale, Translations> = {
 
     catalogHeading: '아케이드 & 콘솔 게임 라이브러리',
     catalogSubtitle:
-      '기종별 레트로 게임 ROM 프리뷰와 실행을 지원합니다. (페이지당 12개 표시 · 비회원 5개 제한 / 회원 전체 공개)',
+      '기종별 레트로 게임 ROM 프리뷰와 실행을 지원합니다. (페이지당 12개 표시 · 비회원 12개 제한 / 회원 전체 공개)',
     catalogCountFormat: '표시 {shown}개 / 전체 {total}개',
-    catalogGuestLimitSuffix: '(비회원 5개 제한)',
+    catalogGuestLimitSuffix: '(비회원 12개 제한)',
     catalogGuestBanner:
-      '비회원은 기종별 레트로 게임 ROM 5개까지만 미리보기할 수 있습니다. 회원 로그인 시 전체 ROM과 페이지 이동(페이지당 12개)을 이용할 수 있습니다.',
+      '비회원은 기종별 레트로 게임 ROM 12개까지만 미리보기할 수 있습니다. 회원 로그인 시 전체 ROM과 페이지 이동(페이지당 12개)을 이용할 수 있습니다.',
     catalogGuestBtn: '회원 로그인 / 가입',
     catalogPreviewBtn: '프리뷰 선택',
     catalogPlayBtn: '바로 실행',
@@ -574,9 +574,9 @@ const TRANSLATIONS: Record<SiteLocale, Translations> = {
 
     catalogHeading: 'Arcade & Console Game Library',
     catalogSubtitle:
-      'Retro ROM previews and launch across platforms. (12 per page · Guest limited to 5 / Full access for members)',
+      'Retro ROM previews and launch across platforms. (12 per page · Guest limited to 12 / Full access for members)',
     catalogCountFormat: 'Showing {shown} / Total {total}',
-    catalogGuestLimitSuffix: '(Guest 5-item limit)',
+    catalogGuestLimitSuffix: '(Guest 12-item limit)',
     catalogGuestBanner:
       'Guests can preview up to 5 retro ROMs per category. Sign in for full catalog access and pagination (12 items per page).',
     catalogGuestBtn: 'Login / Sign Up',
@@ -854,9 +854,9 @@ const TRANSLATIONS: Record<SiteLocale, Translations> = {
 
     catalogHeading: 'アーケード＆コンソール ゲームライブラリ',
     catalogSubtitle:
-      '機種別レトロROMのプレビューと起動に対応しています。（1ページ12件・ゲスト5件制限／会員全件公開）',
+      '機種別レトロROMのプレビューと起動に対応しています。（1ページ12件・ゲスト12件制限／会員全件公開）',
     catalogCountFormat: '表示 {shown}件 / 全 {total}件',
-    catalogGuestLimitSuffix: '（ゲスト5件制限）',
+    catalogGuestLimitSuffix: '（ゲスト12件制限）',
     catalogGuestBanner:
       'ゲストはカテゴリごとにROM 5件までプレビュー可能です。ログインすると全件閲覧とページ移動（1ページ12件）が利用できます。',
     catalogGuestBtn: 'ログイン / 会員登録',
@@ -1136,7 +1136,7 @@ const TRANSLATIONS: Record<SiteLocale, Translations> = {
     catalogSubtitle:
       '支持各平台复古 ROM 预览与启动。（每页显示 12 个 · 访客限看 5 个 / 会员完整开放）',
     catalogCountFormat: '显示 {shown} 个 / 共 {total} 个',
-    catalogGuestLimitSuffix: '（访客限 5 个）',
+    catalogGuestLimitSuffix: '（访客限 12 个）',
     catalogGuestBanner:
       '访客每个分类最多预览 5 个 ROM。登录后可查看完整游戏库并翻页（每页 12 个）。',
     catalogGuestBtn: '登录 / 注册',

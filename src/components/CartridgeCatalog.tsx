@@ -38,7 +38,7 @@ interface CartridgeCatalogProps {
 export type CatalogTab = 'featured' | PlatformCategory;
 
 const PAGE_SIZE = 12;
-const GUEST_VISIBLE_LIMIT = 9;
+const GUEST_VISIBLE_LIMIT = 12;
 
 const TABS: { id: CatalogTab; label: string }[] = [
   { id: 'featured', label: '전체 인기 게임' },
