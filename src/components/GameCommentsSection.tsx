@@ -138,10 +138,10 @@ export function GameCommentsSection({
   };
 
   return (
-    <div className="mt-6 rounded-2xl border border-amber-400/25 bg-[#12151B] p-5 shadow-[0_6px_24px_rgba(0,0,0,0.35)]">
+    <div className="mt-6 rounded-2xl border border-amber-400/25 bg-[#140B33] p-5 shadow-[0_6px_24px_rgba(0,0,0,0.35)]">
       <div className="flex items-center justify-between gap-2 mb-4">
         <div className="flex items-center gap-2">
-          <MessageSquare className="h-4 w-4 text-[#E63946]" aria-hidden="true" />
+          <MessageSquare className="h-4 w-4 text-[#FF2E88]" aria-hidden="true" />
           <h3 className="text-sm font-bold text-white">
             {gameTitle} {t.commentsHeadingSuffix} ({comments.length})
           </h3>
@@ -152,7 +152,7 @@ export function GameCommentsSection({
       </div>
 
       {!canWriteComment ? (
-        <div className="mb-4 rounded-xl border border-amber-400/30 bg-[#0F1115] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-neutral-300">
+        <div className="mb-4 rounded-xl border border-amber-400/30 bg-[#0E0826] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-neutral-300">
           <span className="inline-flex items-center gap-1.5">
             <Lock className="h-3.5 w-3.5 text-amber-300 shrink-0" aria-hidden="true" />
             <span>{t.commentsGuestNotice}</span>
@@ -161,7 +161,7 @@ export function GameCommentsSection({
             <button
               type="button"
               onClick={() => onOpenAuthModal('login')}
-              className="rounded-lg bg-[#E63946] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#D62839] cursor-pointer whitespace-nowrap"
+              className="rounded-lg bg-[#FF2E88] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#E0176F] cursor-pointer whitespace-nowrap"
             >
               {t.commentsLoginBtn}
             </button>
@@ -176,7 +176,7 @@ export function GameCommentsSection({
             placeholder={t.commentsNicknamePlaceholder}
             maxLength={20}
             readOnly={Boolean(currentUserNickname)}
-            className="w-full sm:w-36 rounded-lg border border-white/12 bg-[#0F1115] px-3 py-2 text-xs text-white focus:border-[#E63946] focus:outline-none"
+            className="w-full sm:w-36 rounded-lg border border-white/12 bg-[#0E0826] px-3 py-2 text-xs text-white focus:border-[#FF2E88] focus:outline-none"
           />
           <input
             type="text"
@@ -184,12 +184,12 @@ export function GameCommentsSection({
             onChange={(e) => setContent(e.target.value)}
             placeholder={t.commentsInputPlaceholder}
             maxLength={500}
-            className="flex-1 rounded-lg border border-white/12 bg-[#0F1115] px-3 py-2 text-xs text-white focus:border-[#E63946] focus:outline-none"
+            className="flex-1 rounded-lg border border-white/12 bg-[#0E0826] px-3 py-2 text-xs text-white focus:border-[#FF2E88] focus:outline-none"
           />
           <button
             type="submit"
             disabled={isSubmitting || !content.trim()}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#E63946] px-4 py-2 text-xs font-semibold text-white hover:bg-[#D62839] disabled:opacity-50 cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#FF2E88] px-4 py-2 text-xs font-semibold text-white hover:bg-[#E0176F] disabled:opacity-50 cursor-pointer whitespace-nowrap"
           >
             <Send className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{t.commentsSubmitBtn}</span>
@@ -204,7 +204,7 @@ export function GameCommentsSection({
           {comments.map((item) => (
             <li
               key={item.id}
-              className="rounded-xl border border-white/8 bg-[#0F1115] px-3.5 py-2.5"
+              className="rounded-xl border border-white/8 bg-[#0E0826] px-3.5 py-2.5"
             >
               <div className="flex items-center justify-between gap-2 text-[11px] text-neutral-400 mb-1">
                 <span className="font-semibold text-neutral-200">{item.author}</span>

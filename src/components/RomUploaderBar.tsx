@@ -391,7 +391,7 @@ export function RomUploaderBar({
   }
 
   return (
-    <section id="upload" className="py-8 px-6 border-t border-white/8 bg-[#12151B]">
+    <section id="upload" className="py-8 px-6 border-t border-white/8 bg-[#140B33]">
       <div className="mx-auto max-w-5xl">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-5">
           <div>
@@ -403,9 +403,9 @@ export function RomUploaderBar({
               <button
                 type="button"
                 onClick={() => onAdminAuthChange(false)}
-                className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-[#171A22] px-2.5 py-0.5 text-[11px] font-medium text-neutral-300 hover:border-[#E63946]/50 hover:text-white transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-[#1A1040] px-2.5 py-0.5 text-[11px] font-medium text-neutral-300 hover:border-[#FF2E88]/50 hover:text-white transition-colors cursor-pointer"
               >
-                <LogOut className="h-3 w-3 text-[#E63946]" aria-hidden="true" />
+                <LogOut className="h-3 w-3 text-[#FF2E88]" aria-hidden="true" />
                 <span>관리자 로그아웃</span>
               </button>
             </div>
@@ -434,7 +434,7 @@ export function RomUploaderBar({
                     e.target.value as Exclude<PlatformCategory, 'favorites'> | 'auto'
                   )
                 }
-                className="rounded-lg border border-white/12 bg-[#0F1115] py-2 pl-8 pr-3 text-xs font-medium text-neutral-200 focus:border-[#E63946] focus:outline-none cursor-pointer"
+                className="rounded-lg border border-white/12 bg-[#0E0826] py-2 pl-8 pr-3 text-xs font-medium text-neutral-200 focus:border-[#FF2E88] focus:outline-none cursor-pointer"
               >
                 {CATEGORY_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -456,7 +456,7 @@ export function RomUploaderBar({
                 id="rom-core-select"
                 value={selectedCore}
                 onChange={(e) => setSelectedCore(e.target.value)}
-                className="rounded-lg border border-white/12 bg-[#0F1115] py-2 pl-8 pr-3 text-xs font-medium text-neutral-200 focus:border-[#E63946] focus:outline-none cursor-pointer"
+                className="rounded-lg border border-white/12 bg-[#0E0826] py-2 pl-8 pr-3 text-xs font-medium text-neutral-200 focus:border-[#FF2E88] focus:outline-none cursor-pointer"
               >
                 {CORE_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -475,8 +475,8 @@ export function RomUploaderBar({
           onDrop={handleDrop}
           className={`relative rounded-2xl border-2 border-dashed p-6 sm:p-8 text-center transition-all ${
             isDragging
-              ? 'border-[#E63946] bg-[#E63946]/10'
-              : 'border-white/15 bg-[#0F1115] hover:border-white/30'
+              ? 'border-[#FF2E88] bg-[#FF2E88]/10'
+              : 'border-white/15 bg-[#0E0826] hover:border-white/30'
           }`}
         >
           <input
@@ -503,7 +503,7 @@ export function RomUploaderBar({
           />
 
           <div className="mx-auto flex max-w-xl flex-col items-center">
-            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#171A22] border border-white/10 text-[#E63946]">
+            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#1A1040] border border-white/10 text-[#FF2E88]">
               {isSavingToDb ? (
                 <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
               ) : (
@@ -525,7 +525,7 @@ export function RomUploaderBar({
                 type="button"
                 disabled={isSavingToDb}
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#E63946] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#D62839] disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#FF2E88] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#E0176F] disabled:opacity-60 cursor-pointer whitespace-nowrap"
               >
                 {isSavingToDb ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -538,7 +538,7 @@ export function RomUploaderBar({
               <button
                 type="button"
                 onClick={() => biosInputRef.current?.click()}
-                className="inline-flex items-center gap-2 rounded-lg border border-white/12 bg-[#171A22] px-4 py-3 text-xs font-medium text-neutral-300 transition-colors hover:border-white/25 hover:text-white cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-2 rounded-lg border border-white/12 bg-[#1A1040] px-4 py-3 text-xs font-medium text-neutral-300 transition-colors hover:border-white/25 hover:text-white cursor-pointer whitespace-nowrap"
                 title="PlayStation 1 호환성 향상을 위해 scph5501.bin / scph1001.bin 등의 BIOS 파일을 선택할 수 있습니다."
               >
                 <HardDrive className="h-3.5 w-3.5 text-neutral-400" aria-hidden="true" />
@@ -557,7 +557,7 @@ export function RomUploaderBar({
               <button
                 type="button"
                 onClick={() => archiveImportRef.current?.click()}
-                className="inline-flex items-center gap-2 rounded-lg border border-white/12 bg-[#171A22] px-4 py-3 text-xs font-medium text-neutral-300 transition-colors hover:border-white/25 hover:text-white cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-2 rounded-lg border border-white/12 bg-[#1A1040] px-4 py-3 text-xs font-medium text-neutral-300 transition-colors hover:border-white/25 hover:text-white cursor-pointer whitespace-nowrap"
                 title="내보낸 ROM 아카이브 파일을 불러와 데이터베이스에 일괄 등록합니다."
               >
                 <FolderUp className="h-3.5 w-3.5 text-neutral-400" aria-hidden="true" />
@@ -583,7 +583,7 @@ export function RomUploaderBar({
               {supportedBadges.map((badge) => (
                 <span
                   key={badge}
-                  className="rounded-md border border-white/8 bg-[#171A22] px-2.5 py-1 font-mono-tabular text-[11px] text-neutral-300"
+                  className="rounded-md border border-white/8 bg-[#1A1040] px-2.5 py-1 font-mono-tabular text-[11px] text-neutral-300"
                 >
                   {badge}
                 </span>
@@ -598,13 +598,13 @@ export function RomUploaderBar({
             className={`mt-4 flex items-center gap-2 rounded-lg border px-4 py-2.5 text-xs sm:text-sm ${
               statusMessage.type === 'success'
                 ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
-                : 'border-[#E63946]/30 bg-[#E63946]/10 text-[#FCA5A5]'
+                : 'border-[#FF2E88]/30 bg-[#FF2E88]/10 text-[#FF9CC8]'
             }`}
           >
             {statusMessage.type === 'success' ? (
               <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
             ) : (
-              <AlertCircle className="h-4 w-4 shrink-0 text-[#FCA5A5]" aria-hidden="true" />
+              <AlertCircle className="h-4 w-4 shrink-0 text-[#FF9CC8]" aria-hidden="true" />
             )}
             <span>{statusMessage.text}</span>
           </div>
@@ -613,7 +613,7 @@ export function RomUploaderBar({
         {/* Persisted Database Game List */}
         {isDbLoading ? (
           <div className="mt-6 flex items-center gap-2 text-xs text-neutral-400">
-            <Loader2 className="h-4 w-4 animate-spin text-[#E63946]" aria-hidden="true" />
+            <Loader2 className="h-4 w-4 animate-spin text-[#FF2E88]" aria-hidden="true" />
             <span>데이터베이스에서 저장된 게임 목록을 불러오는 중입니다...</span>
           </div>
         ) : uploadedGames.length > 0 ? (
@@ -647,12 +647,12 @@ export function RomUploaderBar({
                     key={game.id}
                     className={`flex items-center justify-between gap-2.5 rounded-xl border p-3.5 transition-colors ${
                       isCurrent
-                        ? 'border-[#E63946]/70 bg-[#1B1F29]'
-                        : 'border-white/8 bg-[#171A22] hover:border-white/20'
+                        ? 'border-[#FF2E88]/70 bg-[#1D1250]'
+                        : 'border-white/8 bg-[#1A1040] hover:border-white/20'
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="h-10 w-12 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-[#0F1115]">
+                      <div className="h-10 w-12 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-[#0E0826]">
                         <GameArtwork
                           thumbnail={effectiveThumb}
                           fallbackImage={game.fallbackImage || pickFallbackArt(game.platform, game.title)}
@@ -676,12 +676,12 @@ export function RomUploaderBar({
                                 }
                               }}
                               autoFocus
-                              className="w-full rounded border border-[#E63946]/70 bg-[#0F1115] px-1.5 py-0.5 text-xs text-white focus:outline-none"
+                              className="w-full rounded border border-[#FF2E88]/70 bg-[#0E0826] px-1.5 py-0.5 text-xs text-white focus:outline-none"
                             />
                             <button
                               type="button"
                               onClick={() => commitRenameGame(game.id)}
-                              className="rounded bg-[#E63946] px-1.5 py-0.5 text-[10px] font-semibold text-white cursor-pointer"
+                              className="rounded bg-[#FF2E88] px-1.5 py-0.5 text-[10px] font-semibold text-white cursor-pointer"
                             >
                               저장
                             </button>
@@ -696,7 +696,7 @@ export function RomUploaderBar({
                                 type="button"
                                 onClick={() => startRenameGame(game)}
                                 title="게임 이름 변경"
-                                className="shrink-0 rounded border border-white/10 bg-[#0F1115] px-1.5 py-0.5 text-[10px] text-neutral-300 hover:text-white cursor-pointer"
+                                className="shrink-0 rounded border border-white/10 bg-[#0E0826] px-1.5 py-0.5 text-[10px] text-neutral-300 hover:text-white cursor-pointer"
                               >
                                 이름수정
                               </button>
@@ -705,7 +705,7 @@ export function RomUploaderBar({
                         )}
                         <p className="truncate text-xs text-neutral-400">
                           <span className="text-emerald-300 font-medium">DB</span> ·{' '}
-                          <span className="text-[#FCA5A5] font-medium">[{catName}]</span>{' '}
+                          <span className="text-[#FF9CC8] font-medium">[{catName}]</span>{' '}
                           {game.platform}
                           {game.localRom
                             ? ` · ${formatFileSize(game.localRom.fileSize)}`
@@ -720,7 +720,7 @@ export function RomUploaderBar({
                         onClick={() => triggerScreenshotUpload(game)}
                         title="스크린샷 이미지 변경 (DB 저장)"
                         aria-label={`${game.title} 스크린샷 변경`}
-                        className="rounded-lg border border-white/10 bg-[#0F1115] p-1.5 text-neutral-300 hover:border-white/25 hover:text-white transition-colors cursor-pointer"
+                        className="rounded-lg border border-white/10 bg-[#0E0826] p-1.5 text-neutral-300 hover:border-white/25 hover:text-white transition-colors cursor-pointer"
                       >
                         <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
@@ -730,7 +730,7 @@ export function RomUploaderBar({
                           onClick={() => onUpdateGameThumbnail(game.id, undefined)}
                           title="스크린샷 초기화"
                           aria-label={`${game.title} 스크린샷 초기화`}
-                          className="rounded-lg border border-white/10 bg-[#0F1115] p-1.5 text-neutral-400 hover:text-white transition-colors cursor-pointer"
+                          className="rounded-lg border border-white/10 bg-[#0E0826] p-1.5 text-neutral-400 hover:text-white transition-colors cursor-pointer"
                         >
                           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -738,7 +738,7 @@ export function RomUploaderBar({
                       <button
                         type="button"
                         onClick={() => onSelectGame(game, true)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#E63946] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#D62839] transition-colors cursor-pointer whitespace-nowrap"
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#FF2E88] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#E0176F] transition-colors cursor-pointer whitespace-nowrap"
                       >
                         <Play className="h-3 w-3 fill-current" aria-hidden="true" />
                         <span>플레이</span>
@@ -748,7 +748,7 @@ export function RomUploaderBar({
                         onClick={() => onRemoveUploadedGame(game.id)}
                         title="데이터베이스에서 삭제"
                         aria-label={`${game.title} 데이터베이스에서 삭제`}
-                        className="rounded-lg border border-white/10 bg-[#0F1115] p-1.5 text-neutral-400 hover:text-white transition-colors cursor-pointer"
+                        className="rounded-lg border border-white/10 bg-[#0E0826] p-1.5 text-neutral-400 hover:text-white transition-colors cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>

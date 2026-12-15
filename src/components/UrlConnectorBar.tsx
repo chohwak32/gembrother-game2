@@ -73,7 +73,7 @@ export function UrlConnectorBar({
   const quickKeywords = ['Metal Slug', 'Street Fighter', 'Sonic', 'Tetris', 'Pokemon', 'Contra'];
 
   return (
-    <section id="connect" className="py-8 px-6 border-t border-white/8 bg-[#12151B]">
+    <section id="connect" className="py-8 px-6 border-t border-white/8 bg-[#140B33]">
       <div className="mx-auto max-w-5xl">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-5">
           <div>
@@ -88,7 +88,7 @@ export function UrlConnectorBar({
           <div
             role="tablist"
             aria-label="연결 방식 선택"
-            className="inline-flex items-center rounded-lg bg-[#0F1115] p-1 border border-white/8 self-start"
+            className="inline-flex items-center rounded-lg bg-[#0E0826] p-1 border border-white/8 self-start"
           >
             <button
               type="button"
@@ -97,7 +97,7 @@ export function UrlConnectorBar({
               onClick={() => setMode('search')}
               className={`rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 mode === 'search'
-                  ? 'bg-[#252A36] text-white'
+                  ? 'bg-[#2B1C66] text-white'
                   : 'text-neutral-400 hover:text-white'
               }`}
             >
@@ -110,7 +110,7 @@ export function UrlConnectorBar({
               onClick={() => setMode('url')}
               className={`rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 mode === 'url'
-                  ? 'bg-[#252A36] text-white'
+                  ? 'bg-[#2B1C66] text-white'
                   : 'text-neutral-400 hover:text-white'
               }`}
             >
@@ -133,13 +133,13 @@ export function UrlConnectorBar({
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="예: Metal Slug, Mario, Tekken, King of Fighters..."
                   aria-label="RetroGames.cc 게임 검색어"
-                  className="w-full rounded-lg border border-white/12 bg-[#0F1115] py-3 pl-10 pr-4 text-sm text-white placeholder:text-neutral-500 focus:border-[#E63946] focus:outline-none"
+                  className="w-full rounded-lg border border-white/12 bg-[#0E0826] py-3 pl-10 pr-4 text-sm text-white placeholder:text-neutral-500 focus:border-[#FF2E88] focus:outline-none"
                 />
               </div>
               <button
                 type="submit"
                 disabled={isSearching || !searchQuery.trim()}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#E63946] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#D62839] disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#FF2E88] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#E0176F] disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
               >
                 {isSearching ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -160,7 +160,7 @@ export function UrlConnectorBar({
                   onClick={() => {
                     setSearchQuery(kw);
                   }}
-                  className="rounded-md border border-white/10 bg-[#171A22] px-2.5 py-1 text-neutral-300 hover:border-white/25 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  className="rounded-md border border-white/10 bg-[#1A1040] px-2.5 py-1 text-neutral-300 hover:border-white/25 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
                   {kw}
                 </button>
@@ -168,7 +168,7 @@ export function UrlConnectorBar({
             </div>
 
             {searchError && (
-              <p role="alert" className="mt-4 text-sm text-[#FCA5A5]">
+              <p role="alert" className="mt-4 text-sm text-[#FF9CC8]">
                 {searchError}
               </p>
             )}
@@ -190,7 +190,7 @@ export function UrlConnectorBar({
                 </div>
 
                 {searchResults.length === 0 ? (
-                  <div className="rounded-xl border border-white/8 bg-[#171A22] p-6 text-center text-sm text-neutral-400">
+                  <div className="rounded-xl border border-white/8 bg-[#1A1040] p-6 text-center text-sm text-neutral-400">
                     일치하는 게임을 찾지 못했습니다. 영문 게임명으로 다시 검색해 보세요.
                   </div>
                 ) : (
@@ -198,9 +198,9 @@ export function UrlConnectorBar({
                     {searchResults.slice(0, 8).map((item) => (
                       <div
                         key={item.id}
-                        className="group flex flex-col overflow-hidden rounded-xl border border-white/8 bg-[#171A22] transition-colors hover:border-white/20"
+                        className="group flex flex-col overflow-hidden rounded-xl border border-white/8 bg-[#1A1040] transition-colors hover:border-white/20"
                       >
-                        <div className="aspect-[4/3] w-full overflow-hidden bg-[#0F1115]">
+                        <div className="aspect-[4/3] w-full overflow-hidden bg-[#0E0826]">
                           <GameArtwork
                             thumbnail={item.thumbnail}
                             fallbackImage={item.fallbackImage}
@@ -219,14 +219,14 @@ export function UrlConnectorBar({
                             <button
                               type="button"
                               onClick={() => onSelectGame(item, false)}
-                              className="flex-1 rounded-md border border-white/12 bg-[#0F1115] px-2.5 py-1.5 text-xs font-medium text-neutral-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+                              className="flex-1 rounded-md border border-white/12 bg-[#0E0826] px-2.5 py-1.5 text-xs font-medium text-neutral-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
                             >
                               프리뷰
                             </button>
                             <button
                               type="button"
                               onClick={() => onSelectGame(item, true)}
-                              className="inline-flex flex-1 items-center justify-center gap-1 rounded-md bg-[#E63946] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#D62839] transition-colors cursor-pointer whitespace-nowrap"
+                              className="inline-flex flex-1 items-center justify-center gap-1 rounded-md bg-[#FF2E88] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#E0176F] transition-colors cursor-pointer whitespace-nowrap"
                             >
                               <Play className="h-3 w-3 fill-current" aria-hidden="true" />
                               <span>실행</span>
@@ -254,13 +254,13 @@ export function UrlConnectorBar({
                   onChange={(e) => setUrlInput(e.target.value)}
                   placeholder="https://www.retrogames.cc/arcade-games/metal-slug-super-vehicle-001.html"
                   aria-label="RetroGames.cc 게임 페이지 URL"
-                  className="w-full rounded-lg border border-white/12 bg-[#0F1115] py-3 pl-10 pr-4 text-sm text-white placeholder:text-neutral-500 focus:border-[#E63946] focus:outline-none"
+                  className="w-full rounded-lg border border-white/12 bg-[#0E0826] py-3 pl-10 pr-4 text-sm text-white placeholder:text-neutral-500 focus:border-[#FF2E88] focus:outline-none"
                 />
               </div>
               <button
                 type="submit"
                 disabled={isResolvingUrl || !urlInput.trim()}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#E63946] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#D62839] disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#FF2E88] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#E0176F] disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
               >
                 {isResolvingUrl ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -274,7 +274,7 @@ export function UrlConnectorBar({
               RetroGames.cc 사이트에서 마음에 드는 게임의 상세 페이지 주소나 `/embed/` 주소를 복사해 붙여넣으면 바로 플레이할 수 있습니다.
             </p>
             {urlError && (
-              <p role="alert" className="mt-2 text-sm text-[#FCA5A5]">
+              <p role="alert" className="mt-2 text-sm text-[#FF9CC8]">
                 {urlError}
               </p>
             )}

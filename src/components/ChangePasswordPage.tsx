@@ -117,7 +117,7 @@ export function ChangePasswordPage({
       className="min-h-[70vh] py-14 px-4 sm:px-6 flex items-center justify-center"
       aria-label="비밀번호 변경"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-white/12 bg-[#131722] p-6 sm:p-8 shadow-2xl">
+      <div className="w-full max-w-lg rounded-2xl border border-white/12 bg-[#170E3B] p-6 sm:p-8 shadow-2xl">
         <div className="flex items-center justify-between gap-2 mb-6">
           <button
             type="button"
