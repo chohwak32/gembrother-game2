@@ -15,6 +15,7 @@ import { resolveLocalizedGameTitle } from '../types/game';
 import { FEATURED_GAMES, pickFallbackArt } from '../data/featuredGames';
 import { GameArtwork } from './GameArtwork';
 import { useLanguage } from '../contexts/LanguageContext';
+import { resolveGameGuide } from '../data/gameGuides';
 
 interface CartridgeCatalogProps {
   isAdmin: boolean;
@@ -88,6 +89,7 @@ export function CartridgeCatalog({
   const editFileInputRef = useRef<HTMLInputElement | null>(null);
   const [renamingGameId, setRenamingGameId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState<string>('');
+  const [previewGuideGame, setPreviewGuideGame] = useState<RetroGame | null>(null);
   const [renameLocalizedDraft, setRenameLocalizedDraft] = useState<LocalizedGameTitles>({});
 
   useEffect(() => {
@@ -795,7 +797,7 @@ export function CartridgeCatalog({
                       <div className="mt-4 flex items-center gap-2">
                         <button
                           type="button"
-                          onClick={() => onSelectGame({ ...game, title: resolvedTitle }, false)}
+                          onClick={() => setPreviewGuideGame({ ...game, title: resolvedTitle })}
                           className="flex-1 rounded-lg border border-white/10 bg-[#0F1115] px-3 py-2 text-xs font-medium text-neutral-200 transition-colors hover:bg-[#252A36] hover:text-white cursor-pointer whitespace-nowrap"
                         >
                           {t.catalogPreviewBtn}
@@ -856,6 +858,120 @@ export function CartridgeCatalog({
           </>
         )}
       </div>
-    </section>
+    
+        {previewGuideGame && (() => {
+          const guide = resolveGameGuide(previewGuideGame, locale);
+          const locMap = customLocalizedTitles[previewGuideGame.id] || customLocalizedTitles[previewGuideGame.pageUrl] || previewGuideGame.localizedTitles;
+          return (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={`${guide.resolvedTitle} 게임 정보`}
+              onClick={() => setPreviewGuideGame(null)}
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-2xl overflow-hidden rounded-2xl border border-white/15 bg-[#151821] shadow-2xl"
+              >
+                <div className="flex items-start justify-between gap-4 border-b border-white/10 px-6 py-4">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-400">
+                      <span className="rounded bg-[#E63946]/20 px-2 py-0.5 font-semibold text-[#FCA5A5]">
+                        {previewGuideGame.platform}
+                      </span>
+                      {previewGuideGame.genre && <span>{previewGuideGame.genre}</span>}
+                      {previewGuideGame.year && <span>· {previewGuideGame.year}</span>}
+                    </div>
+                    <h3 className="mt-1.5 text-lg font-bold text-white">
+                      {guide.resolvedTitle}
+                    </h3>
+                    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-neutral-400">
+                      {(['ko', 'en', 'ja', 'zh'] as const).map((code) => {
+                        const label = locMap?.[code] || (code === locale ? guide.resolvedTitle : previewGuideGame.title);
+                        return (
+                          <span key={code}>
+                            <strong className="text-neutral-500">{code.toUpperCase()}</strong>: {label}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewGuideGame(null)}
+                    aria-label="팝업 닫기"
+                    className="rounded-lg border border-white/10 bg-[#0F1115] p-1.5 text-neutral-400 hover:text-white cursor-pointer"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <div className="max-h-[70vh] space-y-5 overflow-y-auto px-6 py-5 text-sm text-neutral-200">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-12 items-center">
+                    <div className="sm:col-span-5 aspect-[4/3] overflow-hidden rounded-xl border border-white/10 bg-[#0F1115]">
+                      <GameArtwork
+                        thumbnail={customThumbnails[previewGuideGame.id] ?? customThumbnails[previewGuideGame.pageUrl] ?? previewGuideGame.thumbnail}
+                        fallbackImage={previewGuideGame.fallbackImage}
+                        alt={guide.resolvedTitle}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                    <div className="sm:col-span-7 space-y-2">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-[#FCA5A5]">
+                        게임 소개 / Overview
+                      </h4>
+                      <p className="leading-relaxed text-neutral-200">{guide.intro}</p>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-white/8 bg-[#0F1115]/80 p-4 space-y-1.5">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                      역사 및 배경 / History
+                    </h4>
+                    <p className="leading-relaxed text-neutral-300">{guide.history}</p>
+                  </div>
+
+                  <div className="rounded-xl border border-white/8 bg-[#0F1115]/80 p-4 space-y-2">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-300">
+                      게임 공략 / Strategy Guide
+                    </h4>
+                    <ul className="list-disc space-y-1.5 pl-5 text-neutral-300">
+                      {guide.strategy.map((tip, i) => (
+                        <li key={i} className="leading-relaxed">{tip}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-2.5 border-t border-white/10 bg-[#11141C] px-6 py-3.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = previewGuideGame;
+                      setPreviewGuideGame(null);
+                      onSelectGame(target, false);
+                    }}
+                    className="rounded-lg border border-white/15 bg-[#1A1F2B] px-4 py-2 text-xs font-medium text-neutral-200 hover:text-white cursor-pointer"
+                  >
+                    플레이어에 불러오기
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = previewGuideGame;
+                      setPreviewGuideGame(null);
+                      onSelectGame(target, true);
+                    }}
+                    className="rounded-lg bg-[#E63946] px-4 py-2 text-xs font-semibold text-white hover:bg-[#D62839] cursor-pointer"
+                  >
+                    바로 실행
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+</section>
   );
 }

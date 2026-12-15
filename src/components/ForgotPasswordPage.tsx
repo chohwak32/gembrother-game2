@@ -57,8 +57,13 @@ export function ForgotPasswordPage({
         return;
       }
 
-      if (!res.ok && data.error) {
-        setErrorMsg(data.error);
+      if (!res.ok) {
+        const detail = data.error || `메일 서버 응답 오류 (HTTP ${res.status})`;
+        const hint =
+          data.mailConfigured === false
+            ? ' — 관리자 페이지(Resend 메일 설정) 또는 Cloudflare Worker Secret에 RESEND_API_KEY를 먼저 설정해 주세요.'
+            : '';
+        setErrorMsg(`${detail}${hint}`);
         setIsSubmitting(false);
         return;
       }

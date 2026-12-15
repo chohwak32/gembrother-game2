@@ -881,25 +881,53 @@ export default {
         if (!username || !email) {
           return json({ ok: false, error: "아이디와 이메일을 모두 입력해 주세요." }, 400);
         }
-        const db = pickDb(env, body.db);
+        const targets = getD1Targets(env).map(function (t) { return t.db; }).filter(Boolean);
+        let matchedUser = null;
         let tempPassword = "";
-        if (db) {
+        for (const db of targets) {
           await ensureUsersTable(db);
           const row = await db
-            .prepare('SELECT * FROM "users" WHERE lower(username) = ? LIMIT 1')
-            .bind(username)
+            .prepare('SELECT * FROM "users" WHERE lower(username) = ? AND lower(email) = ? LIMIT 1')
+            .bind(username, email)
             .first()
             .catch(function () { return null; });
           if (row) {
-            tempPassword = "GB-" + Math.random().toString(36).slice(2, 8).toUpperCase();
-            const pwHash = await sha256Hex(tempPassword);
+            matchedUser = { db: db, row: row };
+            break;
+          }
+        }
+        if (!matchedUser && targets.length > 0) {
+          for (const db of targets) {
+            const rowByUser = await db
+              .prepare('SELECT * FROM "users" WHERE lower(username) = ? LIMIT 1')
+              .bind(username)
+              .first()
+              .catch(function () { return null; });
+            if (rowByUser) {
+              const registeredEmail = String(rowByUser.email || "").trim().toLowerCase();
+              if (registeredEmail && registeredEmail !== email) {
+                return json({
+                  ok: false,
+                  error: "입력하신 이메일이 계정에 등록된 이메일과 일치하지 않습니다."
+                }, 400);
+              }
+              matchedUser = { db: db, row: rowByUser };
+              break;
+            }
+          }
+        }
+        if (matchedUser) {
+          tempPassword = "GB-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+          const pwHash = await sha256Hex(tempPassword);
+          for (const db of targets) {
             await db
-              .prepare('UPDATE "users" SET password_hash = ? WHERE id = ?')
-              .bind(pwHash, row.id)
+              .prepare('UPDATE "users" SET password_hash = ? WHERE lower(username) = ?')
+              .bind(pwHash, username)
               .run()
               .catch(function () {});
           }
         }
+        const mailCfg = await getMailConfig(env);
         const mailResult = await sendTransactionalEmail(
           env,
           email,
@@ -908,22 +936,33 @@ export default {
           "GemBrother 비밀번호 재설정 안내: " + (tempPassword || "로그인 화면에서 재설정해 주세요.")
         );
         if (!mailResult.sent) {
+          const reasonText = String(mailResult.reason || "");
           if (mailResult.sandboxBlocked && tempPassword) {
             return json({
               ok: true,
               sandboxBlocked: true,
               tempPassword: tempPassword,
+              mailConfigured: Boolean(mailCfg.apiKey),
+              mailFrom: mailCfg.fromAddr,
               message: "Resend 도메인 미인증으로 외부 메일 발송이 차단되어 임시 비밀번호가 발급되었습니다: " + tempPassword + " (로그인 후 비밀번호를 변경하세요. resend.com/domains 인증 시 메일로 발송됩니다.)"
             });
           }
           return json({
             ok: false,
-            error: "메일 발송 실패: " + mailResult.reason
+            mailConfigured: Boolean(mailCfg.apiKey),
+            mailFrom: mailCfg.fromAddr,
+            tempPasswordIssued: Boolean(tempPassword),
+            error: "메일 발송 실패: " + reasonText
           }, 502);
         }
         return json({
           ok: true,
-          message: email + " 주소로 비밀번호 재설정 메일을 발송했습니다."
+          mailFrom: mailCfg.fromAddr,
+          warning: mailResult.warning || undefined,
+          redirectedTo: mailResult.redirectedTo || undefined,
+          message: mailResult.redirectedTo
+            ? (mailResult.redirectedTo + " 주소로 샌드박스 대체 발송되었습니다. (원래 수신자: " + email + ")")
+            : (email + " 주소로 비밀번호 재설정 메일을 발송했습니다.")
         });
       }
 
