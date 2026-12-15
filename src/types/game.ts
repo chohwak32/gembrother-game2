@@ -29,6 +29,15 @@ const AUTO_TITLE_DICTIONARY: Array<{
   titles: Record<'ko' | 'en' | 'ja' | 'zh', string>;
 }> = [
   {
+    patterns: [/toy\s*story\s*2/i, /토이\s*스토리\s*2/],
+    titles: {
+      ko: '토이 스토리 2: 버즈 라이트이어의 구조 작전',
+      en: 'Toy Story 2: Buzz Lightyear to the Rescue',
+      ja: 'トイ・ストーリー2 バズ・ライトイヤーの大作戦！',
+      zh: '玩具总动员2：巴斯光年营救行动',
+    },
+  },
+  {
     patterns: [/super\s*mario\s*bros\.?\s*3/i, /슈퍼\s*마리오\s*브라더스\s*3/],
     titles: { ko: '슈퍼 마리오 브라더스 3', en: 'Super Mario Bros. 3', ja: 'スーパーマリオブラザーズ3', zh: '超级马里奥兄弟3' },
   },
@@ -261,4 +270,23 @@ export interface BoardPost {
   likesCount?: number;
   createdAt: string;
   updatedAt?: string;
+}
+
+export function getLocalizedGameTitleVariants(
+  game: {
+    id?: string;
+    pageUrl?: string;
+    title: string;
+    localizedTitles?: LocalizedGameTitles;
+    localRom?: { r2Key?: string; blobUrl?: string };
+  },
+  customTitles?: Record<string, string>,
+  customLocalizedTitles?: Record<string, LocalizedGameTitles>
+): Record<'ko' | 'en' | 'ja' | 'zh', string> {
+  const locales: Array<'ko' | 'en' | 'ja' | 'zh'> = ['ko', 'en', 'ja', 'zh'];
+  const result = {} as Record<'ko' | 'en' | 'ja' | 'zh', string>;
+  for (const loc of locales) {
+    result[loc] = resolveLocalizedGameTitle(game, loc, customTitles, customLocalizedTitles);
+  }
+  return result;
 }

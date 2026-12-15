@@ -12,7 +12,8 @@ import {
   Tv,
   Power,
 } from 'lucide-react';
-import type { RetroGame } from '../types/game';
+import type { LocalizedGameTitles, RetroGame } from '../types/game';
+import { getLocalizedGameTitleVariants } from '../types/game';
 import { GameArtwork } from './GameArtwork';
 import { GameCommentsSection } from './GameCommentsSection';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -102,7 +103,7 @@ export function CentralPlayer({
   onStopPlay,
   onToggleFavorite,
 }: CentralPlayerProps) {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const [aspectMode, setAspectMode] = useState<'4:3' | '16:9'>('4:3');
   const [scanlines, setScanlines] = useState<boolean>(true);
   const [iframeLoaded, setIframeLoaded] = useState<boolean>(false);
@@ -410,6 +411,20 @@ export function CentralPlayer({
             <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-3.5">
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-white">{game.title}</p>
+                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-neutral-400">
+                  {(['ko', 'en', 'ja', 'zh'] as const)
+                    .filter((loc) => loc !== locale)
+                    .map((loc) => {
+                      const variants = getLocalizedGameTitleVariants(game);
+                      const badge = { ko: 'KO', en: 'EN', ja: 'JA', zh: 'ZH' }[loc];
+                      return (
+                        <span key={loc} className="inline-flex items-center gap-1 truncate max-w-full">
+                          <span className="font-semibold text-neutral-500">{badge}</span>
+                          <span className="truncate text-neutral-300">{variants[loc]}</span>
+                        </span>
+                      );
+                    })}
+                </div>
                 <p className="text-xs text-neutral-400">
                   {game.platform}
                   <span className="mx-1.5" aria-hidden="true">
