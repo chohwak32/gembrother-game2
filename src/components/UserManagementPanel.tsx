@@ -431,7 +431,7 @@ export function UserManagementPanel({ isAdmin }: UserManagementPanelProps) {
           </div>
         )}
 
-        <div className="mt-8 rounded-xl border border-white/10 bg-[#171A22] p-5">
+        <div className="mt-8 rounded-xl border border-white/10 bg-[#1A1040] p-5">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
               <h3 className="text-sm font-bold text-white">Resend 메일 발송 설정 (비밀번호 찾기 · 가입 안내)</h3>
@@ -460,7 +460,7 @@ export function UserManagementPanel({ isAdmin }: UserManagementPanelProps) {
                 value={resendKeyInput}
                 onChange={(e) => setResendKeyInput(e.target.value)}
                 placeholder={mailStatus?.hasApiKey ? '변경할 경우에만 새 re_... 키 입력' : 're_xxxxxxxxxxxxxxxxx'}
-                className="w-full rounded-lg border border-white/12 bg-[#0F1115] px-3 py-2 text-xs text-white placeholder:text-neutral-500 focus:border-[#E63946] focus:outline-none"
+                className="w-full rounded-lg border border-white/12 bg-[#0E0826] px-3 py-2 text-xs text-white placeholder:text-neutral-500 focus:border-[#FF2E88] focus:outline-none"
               />
             </div>
             <div className="md:col-span-5">
@@ -470,14 +470,14 @@ export function UserManagementPanel({ isAdmin }: UserManagementPanelProps) {
                 value={mailFromInput}
                 onChange={(e) => setMailFromInput(e.target.value)}
                 placeholder="GemBrother <noreply@yourdomain.com>"
-                className="w-full rounded-lg border border-white/12 bg-[#0F1115] px-3 py-2 text-xs text-white placeholder:text-neutral-500 focus:border-[#E63946] focus:outline-none"
+                className="w-full rounded-lg border border-white/12 bg-[#0E0826] px-3 py-2 text-xs text-white placeholder:text-neutral-500 focus:border-[#FF2E88] focus:outline-none"
               />
             </div>
             <div className="md:col-span-2 flex items-end">
               <button
                 type="submit"
                 disabled={isSavingMail}
-                className="w-full rounded-lg bg-[#E63946] px-3 py-2 text-xs font-semibold text-white hover:bg-[#D62839] disabled:opacity-50 cursor-pointer"
+                className="w-full rounded-lg bg-[#FF2E88] px-3 py-2 text-xs font-semibold text-white hover:bg-[#E0176F] disabled:opacity-50 cursor-pointer"
               >
                 {isSavingMail ? '저장 중...' : '메일 설정 저장'}
               </button>
@@ -490,13 +490,13 @@ export function UserManagementPanel({ isAdmin }: UserManagementPanelProps) {
               value={testEmailTo}
               onChange={(e) => setTestEmailTo(e.target.value)}
               placeholder="테스트 수신 이메일 주소 (예: my@email.com)"
-              className="flex-1 rounded-lg border border-white/12 bg-[#0F1115] px-3 py-2 text-xs text-white placeholder:text-neutral-500 focus:border-[#E63946] focus:outline-none"
+              className="flex-1 rounded-lg border border-white/12 bg-[#0E0826] px-3 py-2 text-xs text-white placeholder:text-neutral-500 focus:border-[#FF2E88] focus:outline-none"
             />
             <button
               type="button"
               disabled={isTestingMail}
               onClick={() => void handleSendTestEmail()}
-              className="rounded-lg border border-white/15 bg-[#0F1115] px-4 py-2 text-xs font-semibold text-neutral-200 hover:bg-white/10 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+              className="rounded-lg border border-white/15 bg-[#0E0826] px-4 py-2 text-xs font-semibold text-neutral-200 hover:bg-white/10 disabled:opacity-50 cursor-pointer whitespace-nowrap"
             >
               {isTestingMail ? '발송 중...' : '테스트 메일 보내기'}
             </button>

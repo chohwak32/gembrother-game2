@@ -11,12 +11,15 @@ import {
   HardDrive,
   Tv,
   Power,
+  Share2,
 } from 'lucide-react';
 import type { LocalizedGameTitles, RetroGame } from '../types/game';
 import { getLocalizedGameTitleVariants } from '../types/game';
 import { GameArtwork } from './GameArtwork';
 import { GameCommentsSection } from './GameCommentsSection';
 import { useLanguage } from '../contexts/LanguageContext';
+import { VIRAL } from '../utils/viralText';
+import { copyText, playCoin, shareTargets, siteUrl } from '../utils/retroFx';
 
 interface CentralPlayerProps {
   isAdmin?: boolean;
@@ -60,7 +63,7 @@ function buildEmulatorSrcDoc(game: RetroGame): string {
         padding: 0;
         width: 100%;
         height: 100%;
-        background: #0A0C10;
+        background: #080418;
         overflow: hidden;
       }
       #game {
@@ -78,8 +81,8 @@ function buildEmulatorSrcDoc(game: RetroGame): string {
       window.EJS_gameUrl = ${safeRomUrl};
       window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
       window.EJS_startOnLoaded = true;
-      window.EJS_color = '#E63946';
-      window.EJS_backgroundColor = '#0A0C10';
+      window.EJS_color = '#FF2E88';
+      window.EJS_backgroundColor = '#080418';
       if (${safeBiosUrl}) {
         window.EJS_biosUrl = ${safeBiosUrl};
       }
@@ -104,6 +107,26 @@ export function CentralPlayer({
   onToggleFavorite,
 }: CentralPlayerProps) {
   const { t, locale } = useLanguage();
+  const viral = VIRAL[locale] ?? VIRAL.ko;
+  const [shareCopied, setShareCopied] = useState(false);
+  const handleShareGame = async () => {
+    const text = viral.shareGame(game.title);
+    const url = siteUrl();
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: game.title, text, url });
+        return;
+      } catch {
+        return;
+      }
+    }
+    if (await copyText(`${text} ${url}`)) {
+      setShareCopied(true);
+      window.setTimeout(() => setShareCopied(false), 1800);
+    } else {
+      window.open(shareTargets.x(text, url), '_blank', 'noopener,noreferrer');
+    }
+  };
   const [aspectMode, setAspectMode] = useState<'4:3' | '16:9'>('4:3');
   const [scanlines, setScanlines] = useState<boolean>(true);
   const [iframeLoaded, setIframeLoaded] = useState<boolean>(false);
@@ -152,9 +175,9 @@ export function CentralPlayer({
             <Tv className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
             <span>{t.playerBadge}</span>
           </div>
-          <h1 className="font-pixel text-lg sm:text-2xl font-bold tracking-wider text-[#FFE66D] drop-shadow-[0_2px_0_#7F1D1D]">
+          <h2 className="font-pixel text-base sm:text-xl font-bold tracking-wider text-[#FFE66D] drop-shadow-[0_2px_0_#6B0F3A]">
             {t.playerHeading}
-          </h1>
+          </h2>
 
           {/* Decorative Rabbit-Ear TV Antenna */}
           <div aria-hidden="true" className="relative mt-4 h-10 w-44 flex justify-center">
@@ -173,13 +196,13 @@ export function CentralPlayer({
               <div className="flex-1 min-w-0">
                 <div
                   ref={monitorRef}
-                  className={`retro-crt-glass relative w-full overflow-hidden border-[6px] border-[#0C0D10] bg-[#07090C] transition-all duration-200 ${aspectClass}`}
+                  className={`retro-crt-glass relative w-full overflow-hidden border-[6px] border-[#0C0D10] bg-[#05030F] transition-all duration-200 ${aspectClass}`}
                 >
                   {isPlaying && canPlay ? (
                     <>
                       {!iframeLoaded && (
-                        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#07090C] text-neutral-300 gap-3">
-                          <Loader2 className="h-8 w-8 animate-spin text-[#E63946]" aria-hidden="true" />
+                        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#05030F] text-neutral-300 gap-3">
+                          <Loader2 className="h-8 w-8 animate-spin text-[#FF2E88]" aria-hidden="true" />
                           <p className="text-sm font-medium">
                             {isLocalRom
                               ? '브라운관 TV 채널 신호 수신 및 에뮬레이터 구동 중...'
@@ -200,7 +223,7 @@ export function CentralPlayer({
                           className="h-full w-full border-0"
                         />
                       ) : (
-                        <div className="flex h-full w-full flex-col items-center justify-center bg-[#07090C] p-6 text-center text-neutral-300">
+                        <div className="flex h-full w-full flex-col items-center justify-center bg-[#05030F] p-6 text-center text-neutral-300">
                           <p className="text-base font-semibold text-white">
                             {t.playerNoRomTitle}
                           </p>
@@ -226,7 +249,7 @@ export function CentralPlayer({
                       </div>
 
                       {/* Contrast Scrim */}
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#07090C] via-[#07090C]/65 to-[#07090C]/20" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#05030F] via-[#05030F]/65 to-[#05030F]/20" />
 
                       {/* Preview Overlay Content */}
                       <div className="absolute inset-0 flex flex-col justify-end p-5 sm:p-8">
@@ -263,7 +286,7 @@ export function CentralPlayer({
                         {resolveError && (
                           <p
                             role="alert"
-                            className="mt-3 text-xs sm:text-sm font-medium text-[#FCA5A5]"
+                            className="mt-3 text-xs sm:text-sm font-medium text-[#FF9CC8]"
                           >
                             {resolveError}
                           </p>
@@ -273,11 +296,12 @@ export function CentralPlayer({
                           <button
                             type="button"
                             onClick={() => {
+                              playCoin();
                               setIframeLoaded(false);
                               onStartPlay();
                             }}
                             disabled={isResolving}
-                            className="inline-flex items-center gap-2 rounded-lg bg-[#E63946] px-6 py-3 text-sm font-semibold text-white shadow-[0_4px_0_#7F1D1D] transition-all hover:bg-[#D62839] active:translate-y-0.5 disabled:opacity-60 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                            className="pixel-btn px-7 py-3.5 text-base shrink-0"
                           >
                             {isResolving ? (
                               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -291,7 +315,7 @@ export function CentralPlayer({
                             isAdmin && (
                               <a
                                 href="#upload"
-                                className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-[#1C2029]/90 px-4 py-3 text-sm font-medium text-neutral-200 transition-colors hover:bg-[#252A36] hover:text-white whitespace-nowrap shrink-0"
+                                className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-[#22155A]/90 px-4 py-3 text-sm font-medium text-neutral-200 transition-colors hover:bg-[#2B1C66] hover:text-white whitespace-nowrap shrink-0"
                               >
                                 <HardDrive className="h-4 w-4" aria-hidden="true" />
                                 <span>{t.playerUploadOtherRom}</span>
@@ -302,7 +326,7 @@ export function CentralPlayer({
                               href={game.pageUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-[#1C2029]/90 px-4 py-3 text-sm font-medium text-neutral-200 transition-colors hover:bg-[#252A36] hover:text-white whitespace-nowrap shrink-0"
+                              className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-[#22155A]/90 px-4 py-3 text-sm font-medium text-neutral-200 transition-colors hover:bg-[#2B1C66] hover:text-white whitespace-nowrap shrink-0"
                             >
                               <span>{t.playerOpenOriginal}</span>
                               <ExternalLink className="h-4 w-4" aria-hidden="true" />
@@ -391,7 +415,7 @@ export function CentralPlayer({
                         onStartPlay();
                       }
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-[#121419] px-2.5 py-1.5 text-[10px] font-bold text-neutral-200 hover:border-[#E63946] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-[#121419] px-2.5 py-1.5 text-[10px] font-bold text-neutral-200 hover:border-[#FF2E88] cursor-pointer"
                   >
                     <span
                       className={`h-2 w-2 rounded-full ${
@@ -438,14 +462,14 @@ export function CentralPlayer({
                 <div
                   role="group"
                   aria-label="화면 비율"
-                  className="flex items-center rounded-lg bg-[#0F1115] p-1 border border-white/10"
+                  className="flex items-center rounded-lg bg-[#0E0826] p-1 border border-white/10"
                 >
                   <button
                     type="button"
                     onClick={() => setAspectMode('4:3')}
                     className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                       aspectMode === '4:3'
-                        ? 'bg-[#252A36] text-white'
+                        ? 'bg-[#2B1C66] text-white'
                         : 'text-neutral-400 hover:text-white'
                     }`}
                   >
@@ -456,7 +480,7 @@ export function CentralPlayer({
                     onClick={() => setAspectMode('16:9')}
                     className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                       aspectMode === '16:9'
-                        ? 'bg-[#252A36] text-white'
+                        ? 'bg-[#2B1C66] text-white'
                         : 'text-neutral-400 hover:text-white'
                     }`}
                   >
@@ -471,11 +495,21 @@ export function CentralPlayer({
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     scanlines
                       ? 'border-amber-400/35 bg-amber-500/15 text-amber-200'
-                      : 'border-white/10 bg-[#0F1115] text-neutral-400 hover:text-white'
+                      : 'border-white/10 bg-[#0E0826] text-neutral-400 hover:text-white'
                   }`}
                 >
                   <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{t.playerCrtEffect}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleShareGame}
+                  aria-live="polite"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#27E8FF]/50 bg-[#27E8FF]/10 px-3 py-2 text-xs font-bold text-[#27E8FF] transition-colors hover:bg-[#27E8FF]/20 cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{shareCopied ? viral.shareCopied : viral.shareNative}</span>
                 </button>
 
                 <button
@@ -485,7 +519,7 @@ export function CentralPlayer({
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     isFavorite
                       ? 'border-[#F59E0B]/40 bg-[#F59E0B]/15 text-[#FBBF24]'
-                      : 'border-white/10 bg-[#0F1115] text-neutral-400 hover:text-white'
+                      : 'border-white/10 bg-[#0E0826] text-neutral-400 hover:text-white'
                   }`}
                 >
                   <Star
@@ -500,7 +534,7 @@ export function CentralPlayer({
                     <button
                       type="button"
                       onClick={handleReload}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#0F1115] px-3 py-2 text-xs font-medium text-neutral-300 transition-colors hover:text-white cursor-pointer whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#0E0826] px-3 py-2 text-xs font-medium text-neutral-300 transition-colors hover:text-white cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{t.playerReload}</span>
@@ -509,7 +543,7 @@ export function CentralPlayer({
                     <button
                       type="button"
                       onClick={handleFullscreen}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#0F1115] px-3 py-2 text-xs font-medium text-neutral-300 transition-colors hover:text-white cursor-pointer whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#0E0826] px-3 py-2 text-xs font-medium text-neutral-300 transition-colors hover:text-white cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{t.playerFullscreen}</span>
@@ -518,7 +552,7 @@ export function CentralPlayer({
                     <button
                       type="button"
                       onClick={onStopPlay}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#E63946]/40 bg-[#E63946]/15 px-3 py-2 text-xs font-medium text-[#FCA5A5] transition-colors hover:bg-[#E63946]/25 cursor-pointer whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#FF2E88]/40 bg-[#FF2E88]/15 px-3 py-2 text-xs font-medium text-[#FF9CC8] transition-colors hover:bg-[#FF2E88]/25 cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <Square className="h-3 w-3 fill-current" aria-hidden="true" />
                       <span>{t.playerBackToPreview}</span>

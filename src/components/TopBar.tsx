@@ -1,6 +1,7 @@
 import { Gamepad2, Globe, LogIn, LogOut, ShieldCheck, UserPlus, Users } from 'lucide-react';
 import type { UserAccount } from '../types/game';
 import { LOCALE_OPTIONS, useLanguage } from '../contexts/LanguageContext';
+import { VIRAL } from '../utils/viralText';
 
 interface TopBarProps {
   isAdmin?: boolean;
@@ -18,20 +19,21 @@ export function TopBar({
   onLogout,
 }: TopBarProps) {
   const { locale, setLocale, t } = useLanguage();
+  const viral = VIRAL[locale] ?? VIRAL.ko;
 
   return (
-    <header className="sticky top-0 z-40 border-b-2 border-[#E63946]/35 bg-[#0D0F14]/95 backdrop-blur-sm shadow-[0_4px_20px_rgba(0,0,0,0.5)]">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 py-3.5">
+    <header className="sticky top-0 z-40 border-b-[3px] border-[#FF2E88] bg-[#0B0620]/95 backdrop-blur-sm shadow-[0_4px_0_#27E8FF33,0_10px_30px_rgba(255,46,136,0.25)]">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 sm:px-6 py-3">
         {/* Retro Arcade Cartridge / Pixel Logo */}
         <a
           href="#player"
-          className="group inline-flex items-center gap-2.5 rounded-xl border-2 border-[#FF9F1C]/50 bg-gradient-to-b from-[#1F2330] to-[#12151E] px-3 py-1.5 shadow-[0_3px_0_#7F1D1D] hover:border-[#FFE66D] transition-all whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E63946]"
+          className="group inline-flex items-center gap-2.5 rounded-xl border-2 border-[#FF9F1C]/50 bg-gradient-to-b from-[#241758] to-[#120A30] px-3 py-1.5 shadow-[0_3px_0_#6B0F3A] hover:border-[#FFE66D] transition-all whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF2E88]"
         >
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#FFE66D]/40 bg-[#E63946] text-[#FFE66D] shadow-inner group-hover:scale-105 transition-transform">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#FFE66D]/40 bg-[#FF2E88] text-[#FFE66D] shadow-inner group-hover:scale-105 transition-transform">
             <Gamepad2 className="h-4 w-4" aria-hidden="true" />
           </span>
           <span className="flex flex-col leading-none">
-            <span className="font-pixel text-[13px] sm:text-[15px] tracking-wider retro-logo-badge">
+            <span className="font-pixel gb-glitch-hover text-[13px] sm:text-[15px] tracking-wider retro-logo-badge">
               GEMBROTHER
             </span>
             <span className="mt-1 font-mono-tabular text-[9px] font-semibold tracking-[0.22em] text-amber-300/80 uppercase">
@@ -65,6 +67,12 @@ export function TopBar({
             {t.navCatalog}
           </a>
           <a
+            href="#retro-test"
+            className="font-semibold text-[#FFD23F] hover:text-white transition-colors whitespace-nowrap shrink-0"
+          >
+            {viral.navQuiz}
+          </a>
+          <a
             href="#boards"
             className="hover:text-white transition-colors whitespace-nowrap shrink-0"
           >
@@ -92,7 +100,7 @@ export function TopBar({
           <div
             role="group"
             aria-label={t.langSelectorLabel}
-            className="inline-flex items-center rounded-lg border border-white/15 bg-[#171A22] p-0.5"
+            className="inline-flex items-center rounded-lg border border-white/15 bg-[#1A1040] p-0.5"
           >
             <Globe className="ml-1.5 mr-1 h-3.5 w-3.5 text-amber-300/90 hidden sm:inline" aria-hidden="true" />
             {LOCALE_OPTIONS.map((item) => {
@@ -106,7 +114,7 @@ export function TopBar({
                   aria-pressed={active}
                   className={`rounded-md px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                     active
-                      ? 'bg-[#E63946] text-white shadow-xs'
+                      ? 'bg-[#FF2E88] text-white shadow-xs'
                       : 'text-neutral-300 hover:bg-white/10 hover:text-white'
                   }`}
                 >
@@ -139,9 +147,9 @@ export function TopBar({
                 <button
                   type="button"
                   onClick={onLogout}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-[#171A22] px-3 py-1.5 text-xs font-medium text-neutral-200 hover:border-[#E63946]/50 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-[#1A1040] px-3 py-1.5 text-xs font-medium text-neutral-200 hover:border-[#FF2E88]/50 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <LogOut className="h-3.5 w-3.5 text-[#E63946]" aria-hidden="true" />
+                  <LogOut className="h-3.5 w-3.5 text-[#FF2E88]" aria-hidden="true" />
                   <span>{t.logout}</span>
                 </button>
               )}
@@ -152,7 +160,7 @@ export function TopBar({
                 <button
                   type="button"
                   onClick={() => onOpenAuthModal('login')}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-[#171A22] px-3 py-1.5 text-xs font-medium text-neutral-200 hover:border-white/30 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-[#1A1040] px-3 py-1.5 text-xs font-medium text-neutral-200 hover:border-white/30 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{t.login}</span>
@@ -160,7 +168,7 @@ export function TopBar({
                 <button
                   type="button"
                   onClick={() => onOpenAuthModal('register')}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#E63946] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#D62839] transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF2E88] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#E0176F] transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{t.register}</span>
