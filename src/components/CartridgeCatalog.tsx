@@ -15,7 +15,7 @@ import { resolveLocalizedGameTitle } from '../types/game';
 import { FEATURED_GAMES, pickFallbackArt } from '../data/featuredGames';
 import { GameArtwork } from './GameArtwork';
 import { useLanguage } from '../contexts/LanguageContext';
-import { resolveGameGuide } from '../data/gameGuides';
+import { buildGameSearchUrls, fetchGameGuideByName, resolveGameGuide, type RemoteGameGuideResult } from '../data/gameGuides';
 
 interface CartridgeCatalogProps {
   isAdmin: boolean;
@@ -90,6 +90,29 @@ export function CartridgeCatalog({
   const [renamingGameId, setRenamingGameId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState<string>('');
   const [previewGuideGame, setPreviewGuideGame] = useState<RetroGame | null>(null);
+  const [remoteGuide, setRemoteGuide] = useState<RemoteGameGuideResult | null>(null);
+  const [remoteGuideLoading, setRemoteGuideLoading] = useState(false);
+
+  useEffect(() => {
+    if (!previewGuideGame) {
+      setRemoteGuide(null);
+      setRemoteGuideLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setRemoteGuideLoading(true);
+    setRemoteGuide(null);
+    fetchGameGuideByName(previewGuideGame.title, previewGuideGame.platform, locale)
+      .then((res) => {
+        if (!cancelled) setRemoteGuide(res);
+      })
+      .finally(() => {
+        if (!cancelled) setRemoteGuideLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [previewGuideGame, locale]);
   const [renameLocalizedDraft, setRenameLocalizedDraft] = useState<LocalizedGameTitles>({});
 
   useEffect(() => {
@@ -932,17 +955,76 @@ export function CartridgeCatalog({
                     <p className="leading-relaxed text-neutral-300">{guide.history}</p>
                   </div>
 
-                  <div className="rounded-xl border border-white/8 bg-[#0F1115]/80 p-4 space-y-2">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-300">
-                      게임 공략 / Strategy Guide
-                    </h4>
-                    <ul className="list-disc space-y-1.5 pl-5 text-neutral-300">
-                      {guide.strategy.map((tip, i) => (
-                        <li key={i} className="leading-relaxed">{tip}</li>
-                      ))}
-                    </ul>
-                  </div>
+                  <div className="rounded-xl border border-cyan-400/20 bg-cyan-500/5 p-4 space-y-2 mb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-cyan-300">
+                    웹 검색 요약 / Search Lookup
+                  </h4>
+                  {(() => {
+                    const urls = buildGameSearchUrls(guide.resolvedTitle || previewGuideGame.title, previewGuideGame.platform);
+                    return (
+                      <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                        <a
+                          href={urls.googleUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="rounded-md border border-white/15 bg-white/10 px-2 py-0.5 text-neutral-100 hover:bg-white/20"
+                        >
+                          Google 검색
+                        </a>
+                        <a
+                          href={urls.strategyUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="rounded-md border border-emerald-400/30 bg-emerald-500/15 px-2 py-0.5 text-emerald-200 hover:bg-emerald-500/25"
+                        >
+                          공략 검색
+                        </a>
+                        <a
+                          href={urls.wikiUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="rounded-md border border-cyan-400/30 bg-cyan-500/15 px-2 py-0.5 text-cyan-200 hover:bg-cyan-500/25"
+                        >
+                          위키 검색
+                        </a>
+                      </div>
+                    );
+                  })()}
                 </div>
+                {remoteGuideLoading ? (
+                  <p className="text-xs text-neutral-400">게임 이름으로 상세 정보를 검색 중입니다...</p>
+                ) : remoteGuide ? (
+                  <div className="space-y-1.5 text-xs sm:text-sm text-neutral-200 leading-relaxed">
+                    <p>{remoteGuide.summary}</p>
+                    {remoteGuide.sourceUrl && (
+                      <a
+                        href={remoteGuide.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-block text-[11px] text-cyan-300 underline"
+                      >
+                        출처: {remoteGuide.sourceName || '외부 백과사전'}
+                      </a>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-xs text-neutral-400">
+                    자동 요약이 없는 ROM입니다. 상단 Google 검색 / 공략 검색 버튼으로 상세 정보를 바로 확인하세요.
+                  </p>
+                )}
+              </div>
+
+              <div className="rounded-xl border border-white/10 bg-black/25 p-4">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-2">
+                  게임 공략 / Strategy Guide
+                </h4>
+                <ul className="space-y-1.5 text-sm text-neutral-200 list-disc pl-5">
+                  {(remoteGuide?.strategy?.length ? remoteGuide.strategy : guide.strategy).map((tip, i) => (
+                    <li key={i}>{tip}</li>
+                  ))}
+                </ul>
+              </div>
 
                 <div className="flex items-center justify-end gap-2.5 border-t border-white/10 bg-[#11141C] px-6 py-3.5">
                   <button

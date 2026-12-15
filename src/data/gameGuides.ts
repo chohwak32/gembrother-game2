@@ -13,6 +13,271 @@ export interface GameGuideEntry {
 
 const GAME_GUIDE_ENTRIES: GameGuideEntry[] = [
   {
+    key: 'mario-world',
+    patterns: [/super\s*mario\s*world/i, /슈퍼\s*마리오\s*월드/i, /スーパーマリオワールド/i, /超级马力欧世界/i],
+    titles: {
+      ko: '슈퍼 마리오 월드',
+      en: 'Super Mario World',
+      ja: 'スーパーマリオワールド',
+      zh: '超级马力欧世界',
+    },
+    intro: {
+      ko: 'SNES 출시작으로 요시(Yoshi) 합류와 다중 출구(비밀 출구) 탐색이 핵심인 2D 플랫포머 걸작입니다.',
+      en: 'A flagship SNES 2D platformer famous for introducing Yoshi, cape flight, and interconnected secret exits.',
+      ja: 'ヨッシーの登場やマント飛行、隠しゴールによる分岐ルートが魅力のSFC代表アクションです。',
+      zh: 'SFC经典2D平台动作游戏，以耀西登场、披风飞行与隐藏出口探索著称。',
+    },
+    history: {
+      ko: '1990년 일본에서 슈퍼패미컴 론칭 타이틀로 발매되었으며, 스타 로드·스페셜 존 등 방대한 숨겨진 맵을 제공합니다.',
+      en: 'Launched in 1990 alongside the Super Famicom, expanding Mario progression with Star Road and Special Zone.',
+      ja: '1990年にスーパーファミコン同時発売タイトルとして登場し、スターロードやスペシャルゾーンを備えます。',
+      zh: '1990年随SFC首发推出，通过星之路与特殊关卡拓展了传统马力欧探索。',
+    },
+    strategy: {
+      ko: [
+        '빨간 열쇠구멍(붉은 골)을 찾아 비밀 출구를 열면 스타 로드와 지름길 워프를 빠르게 개방할 수 있습니다.',
+        '케이프 마리오의 활강·회전 공격은 공중 코인 수집과 중형 적 처리에 유리합니다.',
+        '요시의 색깔별 능력(파랑 비행, 빨강 화염, 노랑 지진)을 스테이지 기믹에 맞춰 활용하세요.',
+      ],
+      en: [
+        'Clear red-keyhole stages via secret exits to unlock Star Road shortcuts early.',
+        'Use Cape Mario spin-stalls to control landings and clear mid-tier enemies safely.',
+        'Match Yoshi shell colors (blue flight, red fire, yellow stomp) to vertical puzzles.',
+      ],
+      ja: [
+        '赤ゴールから隠しルートを開放すると、スターロードやワープを効率よく使えます。',
+        'マントスピンで着地を調整しつつ中堅ザコを安全に処理しましょう。',
+        'ヨッシーの色替わり能力（青飛行・赤炎・黄振動）をギミックに合わせて使い分けます。',
+      ],
+      zh: [
+        '通过红钥匙孔隐藏出口可尽早解锁星之路捷径与传送门。',
+        '利用披风旋转滞空控制落点，安全清理中层敌人。',
+        '根据关卡机制搭配耀西不同颜色壳的能力（蓝飞、红火、黄震）。',
+      ],
+    },
+  },
+  {
+    key: 'zelda-alttp',
+    patterns: [/zelda.*past/i, /젤다의\s*전설.*신들의\s*트라이포스/i, /神々のトライフォース/i, /众神的三角力量/i],
+    titles: {
+      ko: '젤다의 전설: 신들의 트라이포스',
+      en: 'The Legend of Zelda: A Link to the Past',
+      ja: 'ゼルダの伝説 神々のトライフォース',
+      zh: '塞尔达传说：众神的三角力量',
+    },
+    intro: {
+      ko: '빛의 세계와 어둠의 세계를 오가며 퍼즐과 던전을 공략하는 탑다운 액션 어드벤처입니다.',
+      en: 'An iconic top-down action-adventure blending dual-world puzzles, item synergies, and dungeon progression.',
+      ja: '光の世界と闇の世界を行き来しながら謎解きとダンジョン攻略を楽しむ名作アクションRPGです。',
+      zh: '融合光暗双世界解谜与迷宫推进的俯视角动作冒险经典。',
+    },
+    history: {
+      ko: '1991년 SNES로 출시되어 이후 시리즈의 던전 문법과 아이템 체계를 확립했습니다.',
+      en: 'Released in 1991 on SNES, establishing the dungeon structure and progression loop for later entries.',
+      ja: '1991年にSFCで発売され、シリーズの基本構造と探索テンポを確立しました。',
+      zh: '1991年登陆SFC，奠定了后续系列迷宫设计与道具解谜的基础。',
+    },
+    strategy: {
+      ko: [
+        '새 던전 진입 전 병(Bottle)에 요정이나 회복 포션을 채워 보스전 보험을 확보하세요.',
+        '어둠의 세계에서는 거울(Magic Mirror)로 위치 이동·퍼즐 리셋을 적극 활용합니다.',
+        '벽 균열과 횃불·폭탄 단서를 기록해 두면 후반 하트 조각 회수가 빨라집니다.',
+      ],
+      en: [
+        'Fill Bottles with fairies or potions before entering boss rooms for safe recovery.',
+        'Use the Magic Mirror in the Dark World to reposition and reset switch puzzles.',
+        'Note cracked walls and torch cues early to streamline Heart Piece cleanup.',
+      ],
+      ja: [
+        'ボス戦前にビンへ妖精や薬を入れておくと安定して突破できます。',
+        '闇の世界ではマジックミラーで位置調整やギミック再挑戦を活用しましょう。',
+        'ひび割れた壁や松明のヒントを控えておくと後半の回収が楽になります。',
+      ],
+      zh: [
+        '进入Boss房前在空瓶中装入精灵或药水，提升容错率。',
+        '在暗世界中善用魔镜调整站位并重置机关谜题。',
+        '留意裂纹墙壁与火把线索，可大幅减少后期收集心之碎片的时间。',
+      ],
+    },
+  },
+  {
+    key: 'chrono-trigger',
+    patterns: [/chrono\s*trigger/i, /크로노\s*트리거/i, /クロノ・トリガー/i, /时空之轮/i],
+    titles: {
+      ko: '크로노 트리거',
+      en: 'Chrono Trigger',
+      ja: 'クロノ・トリガー',
+      zh: '时空之轮',
+    },
+    intro: {
+      ko: '시대 이동과 연계 기술(테크), 멀티 엔딩을 갖춘 명작 JRPG입니다.',
+      en: 'A landmark time-travel JRPG featuring seamless encounters, combo techs, and multiple endings.',
+      ja: '時代を超えた物語と連携技（テク）、マルチエンディングが魅力のRPGです。',
+      zh: '以时空穿梭、连携技与多结局著称的经典JRPG。',
+    },
+    history: {
+      ko: '1995년 SNES로 발매되었으며 드림팀 개발진과 ATB 전투 변형으로 높은 평가를 받았습니다.',
+      en: 'Released in 1995 on SNES, acclaimed for its pacing, soundtrack, and positional ATB combat.',
+      ja: '1995年にSFCで発売され、テンポの良いATBバトルと演出で高く評価されました。',
+      zh: '1995年发售于SFC，凭借紧凑节奏与联动战斗系统广受好评。',
+    },
+    strategy: {
+      ko: [
+        '적의 동선과 범위 판정을 계산해 광역 연계기로 다수 몬스터를 한 턴에 정리하세요.',
+        '속성 약점(불·번개·물·명)에 맞춰 파티 조합을 바꾸면 보스 패턴을 쉽게 끊을 수 있습니다.',
+        '시대별 상점 장비 갱신 주기를 확인해 방어력 공백을 줄이세요.',
+      ],
+      en: [
+        'Align enemy positions to clear waves with AoE techs and conserve MP.',
+        'Rotate elemental coverage to interrupt boss phases and exploit weaknesses.',
+        'Check era-specific shops regularly to avoid armor gaps.',
+      ],
+      ja: [
+        '敵の配置に合わせて範囲連携技を使い、MP効率よく殲滅しましょう。',
+        '属性弱点を突ける編成にするとボス戦の立て直しがしやすくなります。',
+        '各時代のショップ装備をこまめに更新して耐久力を維持します。',
+      ],
+      zh: [
+        '根据敌人站位使用范围连携技，兼顾清场效率与MP续航。',
+        '按属性弱点调整队伍配置，可更顺畅地打断Boss阶段。',
+        '定期更新各时代的商店装备，避免防御断层。',
+      ],
+    },
+  },
+  {
+    key: 'pokemon-emerald',
+    patterns: [/pokemon.*emerald/i, /포켓몬.*에메랄드/i, /ポケモン.*エメラルド/i, /宝可梦.*绿宝石/i],
+    titles: {
+      ko: '포켓몬스터 에메랄드',
+      en: 'Pokémon Emerald',
+      ja: 'ポケットモンスター エメラルド',
+      zh: '宝可梦 绿宝石',
+    },
+    intro: {
+      ko: '호연 지방을 무대로 마그마단·아쿠아단 스토리와 배틀 프런티어를 즐길 수 있는 GBA RPG입니다.',
+      en: 'A GBA RPG set in Hoenn featuring expanded team conflicts, double-battle rivals, and Battle Frontier.',
+      ja: 'ホウエン地方を舞台にストーリー拡張とバトルフロンティアを楽しめるGBA版RPGです。',
+      zh: '以丰缘地区为舞台，包含扩充剧情与对战开拓区的GBA经典RPG。',
+    },
+    history: {
+      ko: '2004년 일본에서 GBA로 출시된 3세대 최종판입니다.',
+      en: 'Released in 2004 in Japan as the definitive Gen III Game Boy Advance entry.',
+      ja: '2004年にGBA向けに発売された第3世代の集大成タイトルです。',
+      zh: '2004年在日本发售的GBA第三世代集大成作品。',
+    },
+    strategy: {
+      ko: [
+        '체육관 관장 타입 상성에 맞춰 3~4마리 핵심 멤버의 레벨과 기술 폭을 균형 있게 맞추세요.',
+        '비전머신(HM) 요원은 전용 포켓몬으로 분리해 주력 기술 슬롯을 아끼는 것이 좋습니다.',
+        '리그 도전 전 상태이상 치료제와 PP 회복 아이템을 넉넉히 준비하세요.',
+      ],
+      en: [
+        'Keep 3–4 core party members evenly leveled with coverage moves for Gym leaders.',
+        'Offload HM utility to dedicated carriers so main attackers keep optimal movesets.',
+        'Stock status cures and PP restores before entering the League.',
+      ],
+      ja: [
+        'ジムリーダーのタイプに合わせ、主力3〜4体のレベルと技範囲を均等に育てましょう。',
+        '秘伝技要員を分けるとアタッカーの技スペースを無駄にしません。',
+        'リーグ挑戦前に状態異常回復とPP回復を十分に用意してください。',
+      ],
+      zh: [
+        '围绕道馆属性克制均衡培养3～4名主力，并补齐打击面。',
+        '将秘传技能交给功能位，保留主力的核心输出技能格。',
+        '挑战联盟前备足异常状态解除与PP回复道具。',
+      ],
+    },
+  },
+  {
+    key: 'castlevania-aos',
+    patterns: [/aria\s*of\s*sorrow/i, /창월의\s*십자가/i, /暁月の円舞曲/i, /晓月圆舞曲/i],
+    titles: {
+      ko: '악마성 드라큘라: 효월의 원무곡',
+      en: 'Castlevania: Aria of Sorrow',
+      ja: '悪魔城ドラキュラ 蒼月の十字架 / 暁月の円舞曲',
+      zh: '恶魔城：晓月圆舞曲',
+    },
+    intro: {
+      ko: '몬스터의 영혼(소울)을 흡수해 무기와 능력을 조합하는 메트로배니아 액션 RPG입니다.',
+      en: 'A GBA Metroidvania action-RPG centered on absorbing enemy souls to customize attacks and traversal.',
+      ja: '敵の魂（ソウル）を吸収して戦術を組み立てる探索型アクションRPGです。',
+      zh: '通过吸收怪物魂魄组合武器与能力的GBA类银河战士恶魔城作品。',
+    },
+    history: {
+      ko: '2003년 GBA로 출시되어 소울 시스템과 성진 탐색 완성도로 호평을 받았습니다.',
+      en: 'Released in 2003 on GBA, widely praised for its soul-tactical system and tight castle pacing.',
+      ja: '2003年にGBAで発売され、タクティカルソウルシステムで高い評価を得ました。',
+      zh: '2003年登陆GBA，以魂魄战术系统与流畅的城堡探索广受好评。',
+    },
+    strategy: {
+      ko: [
+        '새 구역 진입 시 이동 보조 소울(이단 점프·슬라이딩·수중 이동)을 우선 확보하세요.',
+        '무기 타입(검·창·도끼)별 리치 차이를 활용해 벽 뒤 적을 안전하게 견제합니다.',
+        '보스전 전 세이브 룸 위치와 MP 회복 소울을 미리 세팅해 두세요.',
+      ],
+      en: [
+        'Prioritize mobility souls (double jump, dash, swim) to unlock blocked castle wings.',
+        'Use weapon reach differences to chip enemies through safe spacing.',
+        'Save near warp rooms and equip reliable MP-efficient souls before bosses.',
+      ],
+      ja: [
+        '探索範囲を広げるため、移動系ソウルを優先して集めましょう。',
+        '武器ごとのリーチ差を活かし、間合い管理で被弾を抑えます。',
+        'ボス戦前はセーブ位置とMP効率の良いソウルを確認してください。',
+      ],
+      zh: [
+        '优先获取位移类魂魄以解锁城堡封锁区域。',
+        '利用不同武器的攻击距离拉开安全输出空间。',
+        'Boss战前确认存档点，并搭配高MP效率的魂魄。',
+      ],
+    },
+  },
+  {
+    key: 'street-fighter-2',
+    patterns: [/street\s*fighter\s*ii/i, /street\s*fighter\s*2/i, /스트리트\s*파이터\s*2/i, /ストリートファイターII/i, /街头霸王2/i],
+    titles: {
+      ko: '스트리트 파이터 II',
+      en: 'Street Fighter II',
+      ja: 'ストリートファイターII',
+      zh: '街头霸王II',
+    },
+    intro: {
+      ko: '거리 싸움, 대공기, 커맨드 기술의 기본기를 정립한 대전 격투 게임의 기준점입니다.',
+      en: 'The foundational versus fighting game defining spacing, anti-airs, and special-move cancel fundamentals.',
+      ja: '間合い管理・対空・必殺技の駆け引きを確立した対戦格闘の金字塔です。',
+      zh: '奠定立回、对空与必杀技博弈基础的格斗游戏里程碑。',
+    },
+    history: {
+      ko: '1991년 아케이드 등장 이후 콘솔 이식판까지 전 세계 격투 게임 문화를 이끌었습니다.',
+      en: 'Debuting in arcades in 1991, it shaped competitive fighting games across arcades and consoles.',
+      ja: '1991年の稼働開始以降、アーケードと家庭用双方で格闘ゲーム人気を牽引しました。',
+      zh: '1991年街机登场后，推动全球格斗游戏与家用机对战文化发展。',
+    },
+    strategy: {
+      ko: [
+        '점프 공격 남발 대신 지상 견제와 대공기(승룡권·강펀치)로 상대 진입을 막으세요.',
+        '투사체(파동권) 교환에서는 무리한 전진보다 가드 게이지·거리 유지가 우선입니다.',
+        'CPU 패턴 공략 시 기상 직후 잡기·하단 중단 이지선다를 짧게 섞어 줍니다.',
+      ],
+      en: [
+        'Favor grounded pokes and consistent anti-airs over blind jump-ins.',
+        'Respect fireball spacing and punish whiffed recoveries rather than overextending.',
+        'Mix short low/throw pressure on wakeup against aggressive AI.',
+      ],
+      ja: [
+        '飛び込み一辺倒を避け、地上牽制と対空技で相手の接近を止めましょう。',
+        '飛び道具の撃ち合いでは無理に詰めず、硬直を見て反撃します。',
+        'CPU戦では起き上がりに下段と投げを短く混ぜると安定します。',
+      ],
+      zh: [
+        '减少盲目跳入，优先用地面牵制与对空技封锁对手进攻。',
+        '飞行道具对波时稳住距离，抓住收招硬直反击。',
+        '对抗AI时在起身阶段穿插短促的下段与投技。',
+      ],
+    },
+  },
+
+  {
     key: 'toy-story-2',
     patterns: [/toy\s*story\s*2/i, /토이\s*스토리\s*2/i, /トイ・ストーリー2/i, /玩具总动员2/i],
     titles: {
@@ -265,4 +530,104 @@ export function resolveGameGuide(
     strategy: fallback.strategy[locale],
     matchedFromDictionary: false,
   };
+}
+
+
+export function buildGameSearchUrls(title: string, platform?: string): {
+  googleUrl: string;
+  wikiUrl: string;
+  strategyUrl: string;
+} {
+  const cleanTitle = (title || 'Retro Game').replace(/\s*\([^)]*\)/g, ' ').trim();
+  const baseQuery = [cleanTitle, platform || ''].filter(Boolean).join(' ').trim();
+  return {
+    googleUrl: `https://www.google.com/search?q=${encodeURIComponent(baseQuery)}`,
+    wikiUrl: `https://en.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(cleanTitle)}`,
+    strategyUrl: `https://www.google.com/search?q=${encodeURIComponent(`${baseQuery} 공략 walkthrough guide`)}`,
+  };
+}
+
+export interface RemoteGameGuideResult {
+  title: string;
+  summary: string;
+  sourceUrl?: string;
+  sourceName?: string;
+  strategy: string[];
+}
+
+const REMOTE_GUIDE_CACHE = new Map<string, RemoteGameGuideResult>();
+
+export async function fetchGameGuideByName(
+  title: string,
+  platform: string | undefined,
+  locale: SupportedLocale
+): Promise<RemoteGameGuideResult | null> {
+  const cleanTitle = (title || '').trim();
+  if (!cleanTitle) return null;
+  const cacheKey = `${locale}:${cleanTitle.toLowerCase()}:${(platform || '').toLowerCase()}`;
+  const cached = REMOTE_GUIDE_CACHE.get(cacheKey);
+  if (cached) return cached;
+
+  try {
+    const res = await fetch(
+      `/api/game-guide?title=${encodeURIComponent(cleanTitle)}&platform=${encodeURIComponent(platform || '')}&lang=${locale}`
+    );
+    if (res.ok) {
+      const data = await res.json().catch(() => null);
+      if (data && data.ok && data.summary) {
+        const mapped: RemoteGameGuideResult = {
+          title: String(data.title || cleanTitle),
+          summary: String(data.summary),
+          sourceUrl: data.sourceUrl ? String(data.sourceUrl) : undefined,
+          sourceName: data.sourceName ? String(data.sourceName) : 'Worker Guide',
+          strategy: Array.isArray(data.strategy) ? data.strategy.map(String) : [],
+        };
+        REMOTE_GUIDE_CACHE.set(cacheKey, mapped);
+        return mapped;
+      }
+    }
+  } catch {
+    // Ignore network fallback errors
+  }
+
+  const wikiHost =
+    locale === 'ko'
+      ? 'ko.wikipedia.org'
+      : locale === 'ja'
+        ? 'ja.wikipedia.org'
+        : locale === 'zh'
+          ? 'zh.wikipedia.org'
+          : 'en.wikipedia.org';
+  const queryCandidates = [
+    cleanTitle,
+    cleanTitle.replace(/\s*[-:]?\s*(USA|Europe|Japan|World|Rev\s*\d+|v\d+).*$/i, '').trim(),
+  ].filter(Boolean);
+
+  for (const q of queryCandidates) {
+    try {
+      const endpoint = `https://${wikiHost}/api/rest_v1/page/summary/${encodeURIComponent(q)}`;
+      const res = await fetch(endpoint, { headers: { Accept: 'application/json' } });
+      if (!res.ok) continue;
+      const data = await res.json().catch(() => null);
+      if (data && data.extract && data.type !== 'disambiguation') {
+        const mapped: RemoteGameGuideResult = {
+          title: String(data.title || q),
+          summary: String(data.extract),
+          sourceUrl: data.content_urls?.desktop?.page || `https://${wikiHost}/wiki/${encodeURIComponent(q)}`,
+          sourceName: `Wikipedia (${locale.toUpperCase()})`,
+          strategy: [
+            `${q}의 초반 스테이지에서는 조작 지연(Input Lag)과 세이브 슬롯을 먼저 점검하세요.`,
+            `보스/구간 진입 전 체력·자원 회복 수단을 확보하고 패턴을 2~3회 관찰한 뒤 공략하세요.`,
+            `세부 팁·숨겨진 요소는 외부 공략 검색 링크에서 스테이지 번호와 함께 조회해 보세요.`,
+          ],
+        };
+        REMOTE_GUIDE_CACHE.set(cacheKey, mapped);
+        return mapped;
+      }
+    } catch {
+      // Try next candidate
+    }
+  }
+
+  return null;
 }

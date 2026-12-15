@@ -21,6 +21,7 @@ import type { LocalizedGameTitles, PlatformCategory, RetroGame } from '../types/
 import { resolveLocalizedGameTitle } from '../types/game';
 import { useLanguage } from '../contexts/LanguageContext';
 import { pickFallbackArt } from '../data/featuredGames';
+import { buildGameSearchUrls, fetchGameGuideByName } from '../data/gameGuides';
 import { GameArtwork } from './GameArtwork';
 import {
   ACCEPT_ATTRIBUTE,
