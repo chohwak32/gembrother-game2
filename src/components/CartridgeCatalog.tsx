@@ -1024,7 +1024,7 @@ export function CartridgeCatalog({
                     <li key={i}>{tip}</li>
                   ))}
                 </ul>
-              </div>
+                </div>
 
                 <div className="flex items-center justify-end gap-2.5 border-t border-white/10 bg-[#11141C] px-6 py-3.5">
                   <button
