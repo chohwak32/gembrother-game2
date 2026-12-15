@@ -339,6 +339,7 @@ export default function App() {
               createdAt: obj.uploaded || new Date().toISOString(),
               localRom: {
                 blobUrl: obj.romUrl,
+                r2Key: obj.key,
                 core: obj.core || 'nes',
                 fileName: obj.fileName,
                 fileSize: obj.size,

@@ -123,7 +123,7 @@ export function RomUploaderBar({
 
   const startRenameGame = (game: RetroGame) => {
     setRenamingGameId(game.id);
-    setRenameDraft(game.title);
+    setRenameDraft(resolveLocalizedGameTitle(game, locale, customTitles, customLocalizedTitles));
   };
 
   const commitRenameGame = (gameId: string) => {

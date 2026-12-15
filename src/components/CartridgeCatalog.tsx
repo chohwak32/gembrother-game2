@@ -224,33 +224,43 @@ export function CartridgeCatalog({
     return null;
   };
 
+  const playableUploadedGames = useMemo(
+    () => uploadedGames.filter(isPlayableSlot),
+    [uploadedGames]
+  );
+
   const categoryUploadedCountMap = useMemo(() => {
     const map = new Map<string, number>();
-    for (const ug of uploadedGames) {
+    for (const ug of playableUploadedGames) {
       const tab = resolveGameTab(ug);
       if (tab) {
         map.set(tab, (map.get(tab) || 0) + 1);
       }
     }
     return map;
-  }, [uploadedGames]);
+  }, [playableUploadedGames]);
 
   const matchingUploadedGames = useMemo(() => {
     if (selectedTab === 'favorites') return [];
-    if (selectedTab === 'featured' || selectedTab === 'popular') return uploadedGames;
-    return uploadedGames.filter((ug) => resolveGameTab(ug) === selectedTab);
-  }, [uploadedGames, selectedTab]);
+    if (selectedTab === 'featured' || selectedTab === 'popular') return playableUploadedGames;
+    return playableUploadedGames.filter((ug) => resolveGameTab(ug) === selectedTab);
+  }, [playableUploadedGames, selectedTab]);
 
   const isPlayableSlot = (g: RetroGame): boolean => {
     if (!g || !g.id || !g.title) return false;
-    if (String(g.pageUrl || '').startsWith('local://')) return false;
-    if (g.id.startsWith('local-') && g.id.endsWith('-demo') && !g.localRom?.blobUrl && !g.embedUrl) {
+    const pageUrl = String(g.pageUrl || '').trim();
+    const titleLower = String(g.title || '').toLowerCase();
+    if (
+      pageUrl.startsWith('local://') ||
+      g.id.startsWith('local-') ||
+      titleLower.includes('rom 슬롯') ||
+      titleLower.includes('rom slot')
+    ) {
       return false;
     }
     const hasRom = Boolean(g.localRom?.blobUrl && String(g.localRom.blobUrl).trim());
     const hasEmbed = Boolean(g.embedUrl && String(g.embedUrl).trim());
-    const hasHttpPage = /^https?:\/\//i.test(String(g.pageUrl || '').trim());
-    return hasRom || hasEmbed || hasHttpPage;
+    return hasRom || hasEmbed;
   };
 
   const builtInCategoryGames = useMemo(() => {
@@ -355,7 +365,7 @@ export function CartridgeCatalog({
               const isActive = selectedTab === tab.id;
               const uploadedInTab =
                 tab.id === 'featured'
-                  ? uploadedGames.length
+                  ? playableUploadedGames.length
                   : categoryUploadedCountMap.get(tab.id) || 0;
 
               return (
