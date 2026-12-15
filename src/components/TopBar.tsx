@@ -6,6 +6,7 @@ interface TopBarProps {
   isAdmin?: boolean;
   currentUser?: UserAccount | null;
   onOpenAuthModal?: (mode?: 'login' | 'register') => void;
+  onOpenChangePassword?: () => void;
   onLogout?: () => void;
 }
 
@@ -13,6 +14,7 @@ export function TopBar({
   isAdmin = false,
   currentUser = null,
   onOpenAuthModal,
+  onOpenChangePassword,
   onLogout,
 }: TopBarProps) {
   const { locale, setLocale, t } = useLanguage();
@@ -124,6 +126,15 @@ export function TopBar({
                     : 'admin'}
                 </span>
               </span>
+              {onOpenChangePassword && (
+                <button
+                  type="button"
+                  onClick={onOpenChangePassword}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/35 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1.5 text-xs font-medium text-emerald-200 transition cursor-pointer"
+                >
+                  <span>비밀번호 변경</span>
+                </button>
+              )}
               {onLogout && (
                 <button
                   type="button"

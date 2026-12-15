@@ -828,6 +828,52 @@ export default {
         }, 201);
       }
 
+      if (request.method === "POST" && path === "/api/auth/change-password") {
+        const body = await request.json().catch(function () { return {}; });
+        const username = String(body.username || "").trim().toLowerCase();
+        const currentPassword = String(body.currentPassword || "");
+        const newPassword = String(body.newPassword || "");
+        if (!username || !currentPassword || !newPassword) {
+          return json({ ok: false, error: "아이디, 현재 비밀번호, 새 비밀번호를 모두 입력해 주세요." }, 400);
+        }
+        if (newPassword.length < 4) {
+          return json({ ok: false, error: "새 비밀번호는 4자 이상으로 입력해 주세요." }, 400);
+        }
+        const targets = getD1Targets(env).map(function (t) { return t.db; }).filter(Boolean);
+        if (!targets.length) {
+          return json({ ok: false, error: "D1 바인딩이 연결되지 않았습니다." }, 500);
+        }
+        let matchedRow = null;
+        for (const db of targets) {
+          await ensureUsersTable(db);
+          const row = await db
+            .prepare('SELECT * FROM "users" WHERE lower(username) = ? LIMIT 1')
+            .bind(username)
+            .first()
+            .catch(function () { return null; });
+          if (row) {
+            matchedRow = row;
+            break;
+          }
+        }
+        if (!matchedRow) {
+          return json({ ok: false, error: "계정을 찾을 수 없습니다." }, 404);
+        }
+        const curHash = await sha256Hex(currentPassword);
+        if (matchedRow.password_hash && matchedRow.password_hash !== curHash) {
+          return json({ ok: false, error: "현재(임시) 비밀번호가 일치하지 않습니다." }, 401);
+        }
+        const nextHash = await sha256Hex(newPassword);
+        for (const db of targets) {
+          await db
+            .prepare('UPDATE "users" SET password_hash = ? WHERE lower(username) = ?')
+            .bind(nextHash, username)
+            .run()
+            .catch(function () {});
+        }
+        return json({ ok: true, message: "비밀번호가 변경되었습니다." });
+      }
+
       if (request.method === "POST" && path === "/api/auth/login") {
         const body = await request.json().catch(function () { return {}; });
         const username = String(body.username || "").trim().toLowerCase();

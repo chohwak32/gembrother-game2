@@ -7,6 +7,7 @@ import { CommunityBoardsSection } from './components/CommunityBoardsSection';
 import { UserManagementPanel } from './components/UserManagementPanel';
 import { AuthModal } from './components/AuthModal';
 import { ForgotPasswordPage } from './components/ForgotPasswordPage';
+import { ChangePasswordPage } from './components/ChangePasswordPage';
 import { ControlsGuide } from './components/ControlsGuide';
 import { AdSenseInfoSection } from './components/AdSenseInfoSection';
 import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
@@ -905,13 +906,13 @@ export default function App() {
     });
   };
 
-  const [activePage, setActivePage] = useState<'home' | 'forgot-password'>(() =>
-    window.location.hash === '#forgot-password' ? 'forgot-password' : 'home'
+  const [activePage, setActivePage] = useState<'home' | 'forgot-password' | 'change-password'>(() =>
+    window.location.hash === '#change-password' ? 'change-password' : window.location.hash === '#forgot-password' ? 'forgot-password' : 'home'
   );
 
   useEffect(() => {
     const onHashChange = () => {
-      setActivePage(window.location.hash === '#forgot-password' ? 'forgot-password' : 'home');
+      setActivePage(window.location.hash === '#change-password' ? 'change-password' : window.location.hash === '#forgot-password' ? 'forgot-password' : 'home');
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -942,11 +943,28 @@ export default function App() {
         isAdmin={isAdmin}
         currentUser={currentUser}
         onOpenAuthModal={handleOpenAuthModal}
+        onOpenChangePassword={() => {
+          window.location.hash = 'change-password';
+          setActivePage('change-password');
+        }}
         onLogout={handleLogout}
       />
 
       <main className="flex-1">
-        {activePage === 'forgot-password' ? (
+        {activePage === 'change-password' ? (
+          <ChangePasswordPage
+            currentUser={currentUser}
+            onBackToHome={() => {
+              window.location.hash = '';
+              setActivePage('home');
+            }}
+            onOpenLogin={() => {
+              window.location.hash = '';
+              setActivePage('home');
+              setAuthModalOpen(true);
+            }}
+          />
+        ) : activePage === 'forgot-password' ? (
           <ForgotPasswordPage
             onBackToLogin={() => {
               navigateToHome();
