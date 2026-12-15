@@ -395,8 +395,20 @@ export default function App() {
         // ignore
       }
       const deletedSet = new Set(deletedIds);
+      const junkTitles = new Set([
+        'n64', 'z64', 'v64', 'smc', 'sfc', 'nes', 'fds', 'gba', 'gbc', 'gb',
+        'md', 'gen', 'smd', 'pce', 'nds', 'bin', 'iso', 'cue', 'chd', 'pbp',
+        'zip', '7z', 'rar', 'rom', 'untitled', 'unknown', 'db'
+      ]);
       const mergedGamesList = Array.from(gameMap.values())
-        .filter((g) => !deletedSet.has(g.id) && !deletedSet.has(g.pageUrl))
+        .filter((g) => {
+          if (deletedSet.has(g.id) || deletedSet.has(g.pageUrl)) return false;
+          const tLower = String(g.title || '').trim().toLowerCase();
+          if (junkTitles.has(tLower)) return false;
+          const hasRom = Boolean(g.localRom?.blobUrl && String(g.localRom.blobUrl).trim());
+          const hasEmbed = Boolean(g.embedUrl && String(g.embedUrl).trim());
+          return hasRom || hasEmbed;
+        })
         .sort((a, b) => {
         const aHasRom = a.localRom?.blobUrl ? 1 : 0;
         const bHasRom = b.localRom?.blobUrl ? 1 : 0;

@@ -227,7 +227,16 @@ export function CartridgeCatalog({
   const isPlayableSlot = (g: RetroGame): boolean => {
     if (!g || !g.id || !g.title) return false;
     const pageUrl = String(g.pageUrl || '').trim();
-    const titleLower = String(g.title || '').toLowerCase();
+    const rawTitle = String(g.title || '').trim();
+    const titleLower = rawTitle.toLowerCase();
+    const extOnlyJunk = new Set([
+      'n64', 'z64', 'v64', 'smc', 'sfc', 'nes', 'fds', 'gba', 'gbc', 'gb',
+      'md', 'gen', 'smd', 'pce', 'nds', 'bin', 'iso', 'cue', 'chd', 'pbp',
+      'zip', '7z', 'rar', 'rom', 'untitled', 'unknown', 'db'
+    ]);
+    if (extOnlyJunk.has(titleLower) || (rawTitle.length <= 2 && /^[a-z0-9]+$/i.test(rawTitle))) {
+      return false;
+    }
     if (
       pageUrl.startsWith('local://') ||
       g.id.startsWith('local-') ||
@@ -562,6 +571,7 @@ export function CartridgeCatalog({
                   (r2CanonicalUrl ? customThumbnails[r2CanonicalUrl] : undefined) ??
                   game.thumbnail;
                 const hasCustomShot = Boolean(customThumbnails[game.id]);
+                const resolvedTitle = resolveLocalizedGameTitle(game, locale, customTitles, customLocalizedTitles);
 
                 return (
                   <article
@@ -577,14 +587,14 @@ export function CartridgeCatalog({
                     <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#0F1115]">
                       <button
                         type="button"
-                        onClick={() => onSelectGame({ ...game, title: resolveLocalizedGameTitle(game, locale, customTitles, customLocalizedTitles) }, true)}
+                        onClick={() => onSelectGame({ ...game, title: resolvedTitle }, true)}
                         className="h-full w-full block text-left cursor-pointer"
-                        aria-label={`${game.title} 바로 실행`}
+                        aria-label={`${resolvedTitle} 바로 실행`}
                       >
                         <GameArtwork
                           thumbnail={effectiveThumbnail}
                           fallbackImage={game.fallbackImage}
-                          alt={game.title}
+                          alt={resolvedTitle}
                           className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
                         />
                       </button>
@@ -605,7 +615,7 @@ export function CartridgeCatalog({
                             openScreenshotEditor(game);
                           }}
                           title="스크린샷 수정"
-                          aria-label={`${game.title} 스크린샷 수정`}
+                          aria-label={`${resolvedTitle} 스크린샷 수정`}
                           className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-lg bg-black/75 hover:bg-[#E63946] px-2.5 py-1.5 text-[11px] font-medium text-white border border-white/15 transition-colors cursor-pointer"
                         >
                           <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -785,7 +795,7 @@ export function CartridgeCatalog({
                       <div className="mt-4 flex items-center gap-2">
                         <button
                           type="button"
-                          onClick={() => onSelectGame({ ...game, title: resolveLocalizedGameTitle(game, locale, customTitles, customLocalizedTitles) }, false)}
+                          onClick={() => onSelectGame({ ...game, title: resolvedTitle }, false)}
                           className="flex-1 rounded-lg border border-white/10 bg-[#0F1115] px-3 py-2 text-xs font-medium text-neutral-200 transition-colors hover:bg-[#252A36] hover:text-white cursor-pointer whitespace-nowrap"
                         >
                           {t.catalogPreviewBtn}

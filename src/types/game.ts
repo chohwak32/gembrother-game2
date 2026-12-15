@@ -124,6 +124,38 @@ const AUTO_TITLE_DICTIONARY: Array<{
     patterns: [/pc\s*kid|bonk/i, /PC\s*원인/i],
     titles: { ko: 'PC 원인', en: "Bonk's Adventure (PC Kid)", ja: 'PC原人', zh: 'PC原人' },
   },
+  {
+    patterns: [/final\s*fantasy/i, /파이널\s*판타지/],
+    titles: { ko: '파이널 판타지', en: 'Final Fantasy', ja: 'ファイナルファンタジー', zh: '最终幻想' },
+  },
+  {
+    patterns: [/dragon\s*quest/i, /드래곤\s*퀘스트/],
+    titles: { ko: '드래곤 퀘스트', en: 'Dragon Quest', ja: 'ドラゴンクエスト', zh: '勇者斗恶龙' },
+  },
+  {
+    patterns: [/chrono\s*trigger/i, /크로노\s*트리거/],
+    titles: { ko: '크로노 트리거', en: 'Chrono Trigger', ja: 'クロノ・トリガー', zh: '时空之轮' },
+  },
+  {
+    patterns: [/tekken/i, /철권/],
+    titles: { ko: '철권', en: 'Tekken', ja: '鉄拳', zh: '铁拳' },
+  },
+  {
+    patterns: [/samurai\s*shodown|사무라이\s*스피리츠/i],
+    titles: { ko: '사무라이 스피리츠', en: 'Samurai Shodown', ja: 'サムライスピリッツ', zh: '侍魂' },
+  },
+  {
+    patterns: [/garou|fatal\s*fury|아랑전설/i],
+    titles: { ko: '아랑전설', en: 'Fatal Fury', ja: '餓狼伝説', zh: '饿狼传说' },
+  },
+  {
+    patterns: [/donkey\s*kong/i, /동키콩/],
+    titles: { ko: '동키콩', en: 'Donkey Kong', ja: 'ドンキーコング', zh: '大金刚' },
+  },
+  {
+    patterns: [/kirby\s*super\s*star/i, /별의\s*커비\s*슈퍼\s*디럭스/],
+    titles: { ko: '별의 커비 슈퍼 디럭스', en: 'Kirby Super Star', ja: '星のカービィ スーパーデラックス', zh: '星之卡比 超级豪华版' },
+  },
 ];
 
 export function resolveLocalizedGameTitle(
