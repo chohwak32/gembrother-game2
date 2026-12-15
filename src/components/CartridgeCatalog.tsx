@@ -224,6 +224,23 @@ export function CartridgeCatalog({
     return null;
   };
 
+  const isPlayableSlot = (g: RetroGame): boolean => {
+    if (!g || !g.id || !g.title) return false;
+    const pageUrl = String(g.pageUrl || '').trim();
+    const titleLower = String(g.title || '').toLowerCase();
+    if (
+      pageUrl.startsWith('local://') ||
+      g.id.startsWith('local-') ||
+      titleLower.includes('rom 슬롯') ||
+      titleLower.includes('rom slot')
+    ) {
+      return false;
+    }
+    const hasRom = Boolean(g.localRom?.blobUrl && String(g.localRom.blobUrl).trim());
+    const hasEmbed = Boolean(g.embedUrl && String(g.embedUrl).trim());
+    return hasRom || hasEmbed;
+  };
+
   const playableUploadedGames = useMemo(
     () => uploadedGames.filter(isPlayableSlot),
     [uploadedGames]
@@ -245,23 +262,6 @@ export function CartridgeCatalog({
     if (selectedTab === 'featured' || selectedTab === 'popular') return playableUploadedGames;
     return playableUploadedGames.filter((ug) => resolveGameTab(ug) === selectedTab);
   }, [playableUploadedGames, selectedTab]);
-
-  const isPlayableSlot = (g: RetroGame): boolean => {
-    if (!g || !g.id || !g.title) return false;
-    const pageUrl = String(g.pageUrl || '').trim();
-    const titleLower = String(g.title || '').toLowerCase();
-    if (
-      pageUrl.startsWith('local://') ||
-      g.id.startsWith('local-') ||
-      titleLower.includes('rom 슬롯') ||
-      titleLower.includes('rom slot')
-    ) {
-      return false;
-    }
-    const hasRom = Boolean(g.localRom?.blobUrl && String(g.localRom.blobUrl).trim());
-    const hasEmbed = Boolean(g.embedUrl && String(g.embedUrl).trim());
-    return hasRom || hasEmbed;
-  };
 
   const builtInCategoryGames = useMemo(() => {
     let deletedSet = new Set<string>();
