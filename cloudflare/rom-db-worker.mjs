@@ -97,6 +97,7 @@ function inferPlatformFromKey(key) {
   if (lower.endsWith(".gbc")) return "GBC";
   if (lower.endsWith(".gb")) return "GB";
   if (lower.endsWith(".z64") || lower.endsWith(".n64") || lower.endsWith(".v64")) return "N64";
+  if (lower.endsWith(".nds")) return "NDS";
   if (lower.endsWith(".md") || lower.endsWith(".gen")) return "MD";
   if (lower.endsWith(".pce") || lower.endsWith(".sgx")) return "PCE";
   if (lower.endsWith(".chd") || lower.endsWith(".cue") || lower.endsWith(".pbp") || lower.endsWith(".iso")) return "PSX";

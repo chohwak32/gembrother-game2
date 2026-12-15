@@ -347,7 +347,7 @@ export default function App() {
               id: safeId,
               title: serverTitles[safeId] || serverTitles[`r2://${obj.key}`] || obj.title || obj.fileName,
               platform: obj.platform || 'NES',
-              category: categoryMap[normPlatform] || 'arcade',
+              category: categoryMap[normPlatform] || (obj.key?.toLowerCase().endsWith('.nds') ? 'nds' : 'arcade'),
               pageUrl: 'r2://' + encodeURIComponent(obj.key),
               thumbnail: mergedThumbs[safeId],
               fallbackImage: '/screenshots/arcade.png',

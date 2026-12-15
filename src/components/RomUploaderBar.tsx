@@ -177,6 +177,7 @@ export function RomUploaderBar({
           const formData = new FormData();
           formData.append('file', file, file.name);
           formData.append('platform', detected.platformLabel);
+          formData.append('category', detected.category);
           formData.append('gameId', gameId);
           const serverRes = await fetch('/api/roms/upload', {
             method: 'POST',
