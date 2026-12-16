@@ -24,9 +24,17 @@ import {
   loadAllGamesFromIndexedDb,
   loadR2ObjectsList,
   removeGameFromIndexedDb,
+  saveGameToIndexedDb,
   updateThumbnailInIndexedDb,
 } from './utils/clientDatabase';
 import { loadSiteHostedManifestGames } from './utils/hostedArchive';
+import {
+  adminAuthHeaders,
+  clearAuthTokens,
+  getAdminToken,
+  saveAdminToken,
+  saveUserToken,
+} from './utils/apiAuth';
 
 const FAVORITES_STORAGE_KEY = 'retrodeck_favorites_v1';
 const CUSTOM_SCREENSHOTS_STORAGE_KEY = 'retrodeck_custom_screenshots_v1';
@@ -47,6 +55,7 @@ interface ServerDbGameRecord {
   createdAt?: string;
   localRom?: {
     romUrl: string;
+    r2Key?: string;
     core: string;
     fileName: string;
     fileSize: number;
@@ -161,7 +170,8 @@ export default function App() {
 
   const [isAdmin, setIsAdmin] = useState<boolean>(() => {
     try {
-      return sessionStorage.getItem('gembrother_admin_auth') === 'true';
+      // 관리자 화면 표시는 세션 플래그와 서명된 관리자 토큰이 모두 있을 때만 허용한다.
+      return sessionStorage.getItem('gembrother_admin_auth') === 'true' && Boolean(getAdminToken());
     } catch {
       return false;
     }
@@ -175,7 +185,7 @@ export default function App() {
     setAuthModalOpen(true);
   };
 
-  const handleAuthSuccess = (user: UserAccount, adminFlag?: boolean) => {
+  const handleAuthSuccess = (user: UserAccount, adminFlag?: boolean, token?: string) => {
     setCurrentUser(user);
     try {
       localStorage.setItem(CURRENT_USER_STORAGE_KEY, JSON.stringify(user));
@@ -184,6 +194,11 @@ export default function App() {
     }
     const nextAdmin = Boolean(adminFlag || user.role === 'admin');
     setIsAdmin(nextAdmin);
+    if (nextAdmin) saveAdminToken(token || null);
+    else {
+      saveAdminToken(null);
+      if (token) saveUserToken(token);
+    }
     try {
       if (nextAdmin) {
         sessionStorage.setItem('gembrother_admin_auth', 'true');
@@ -198,6 +213,7 @@ export default function App() {
   const handleLogout = () => {
     setCurrentUser(null);
     setIsAdmin(false);
+    clearAuthTokens();
     try {
       localStorage.removeItem(CURRENT_USER_STORAGE_KEY);
       sessionStorage.removeItem('gembrother_admin_auth');
@@ -208,6 +224,7 @@ export default function App() {
 
   const handleAdminAuthChange = (nextAdmin: boolean) => {
     setIsAdmin(nextAdmin);
+    if (!nextAdmin) saveAdminToken(null);
     try {
       if (nextAdmin) {
         sessionStorage.setItem('gembrother_admin_auth', 'true');
@@ -393,6 +410,9 @@ export default function App() {
                     ...(ig.localRom || {}),
                     ...(existing?.localRom || {}),
                     blobUrl: resolvedRomUrl,
+                    core: ig.localRom?.core || existing?.localRom?.core || 'nes',
+                    fileName: ig.localRom?.fileName || existing?.localRom?.fileName || '',
+                    fileSize: ig.localRom?.fileSize ?? existing?.localRom?.fileSize ?? 0,
                   }
                 : undefined,
             },
@@ -520,7 +540,7 @@ export default function App() {
     try {
       await fetch('/api/roms/delete', {
         method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
+        headers: adminAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ r2Key: r2Key || undefined, gameId }),
       });
     } catch {
@@ -530,8 +550,14 @@ export default function App() {
     for (const id of idsToDelete) {
       for (const dbTarget of ['primary', 'secondary'] as const) {
         try {
-          await fetch(`/api/d1/games?db=${dbTarget}&id=${encodeURIComponent(id)}`, { method: 'DELETE' });
-          await fetch(`/api/d1/game_thumbnails?db=${dbTarget}&game_id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+          await fetch(`/api/d1/games?db=${dbTarget}&id=${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+            headers: adminAuthHeaders(),
+          });
+          await fetch(`/api/d1/game_thumbnails?db=${dbTarget}&game_id=${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+            headers: adminAuthHeaders(),
+          });
         } catch {
           // ignore
         }
@@ -593,7 +619,7 @@ export default function App() {
     try {
       await fetch(`/api/db/games/${encodeURIComponent(gameId)}/title`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: adminAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           title: trimmed,
           localizedTitles: normalizedLocalized,
@@ -653,7 +679,7 @@ export default function App() {
         ) {
           const upRes = await fetch('/api/screenshots/upload', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: adminAuthHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify({
               gameId,
               r2Key,
@@ -670,7 +696,7 @@ export default function App() {
         }
         await fetch('/api/d1/game_thumbnails', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: adminAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({
             game_id: gameId,
             alias_ids: aliasIds,
@@ -682,6 +708,7 @@ export default function App() {
         for (const aid of aliasIds) {
           await fetch(`/api/d1/game_thumbnails?game_id=${encodeURIComponent(aid)}`, {
             method: 'DELETE',
+            headers: adminAuthHeaders(),
           });
         }
       }
@@ -860,10 +887,11 @@ export default function App() {
     try {
       await fetch(`/api/db/games/${encodeURIComponent(id)}`, {
         method: 'DELETE',
+        headers: adminAuthHeaders(),
       });
       await fetch('/api/roms/delete', {
         method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
+        headers: adminAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ r2Key: r2Key || undefined, gameId: id }),
       });
     } catch {
@@ -996,8 +1024,6 @@ export default function App() {
           isAdmin={isAdmin}
           isMember={isMember}
           currentUserNickname={currentUser?.nickname}
-          onRenameGame={handleRenameGame}
-          onDeleteGame={handleDeleteGame}
           onOpenAuthModal={handleOpenAuthModal}
           game={{ ...activeGame, title: resolveLocalizedGameTitle(activeGame, locale, customTitles, customLocalizedTitles) }}
           isPlaying={isPlaying}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Lock, MessageSquare, Send, Trash2 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
+import { adminAuthHeaders, authHeaders } from '../utils/apiAuth';
 
 interface CommentEntry {
   id: string;
@@ -94,7 +95,7 @@ export function GameCommentsSection({
     try {
       const res = await fetch(`/api/games/${encodeURIComponent(gameKey)}/comments`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           author: created.author,
           content: created.content,
@@ -119,7 +120,7 @@ export function GameCommentsSection({
     try {
       await fetch(
         `/api/games/${encodeURIComponent(gameKey)}/comments/${encodeURIComponent(commentId)}`,
-        { method: 'DELETE' }
+        { method: 'DELETE', headers: adminAuthHeaders() }
       );
     } catch {
       // Ignore network error and remove from local state/storage

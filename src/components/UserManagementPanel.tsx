@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { UserAccount } from '../types/game';
 import { generateRandomPassword } from '../utils/password';
+import { adminAuthHeaders } from '../utils/apiAuth';
 
 interface UserManagementPanelProps {
   isAdmin: boolean;
@@ -75,7 +76,7 @@ export function UserManagementPanel({ isAdmin }: UserManagementPanelProps) {
 
   const loadMailSettings = async () => {
     try {
-      const res = await fetch('/api/admin/settings');
+      const res = await fetch('/api/admin/settings', { headers: adminAuthHeaders() });
       if (res.ok) {
         const data = await res.json();
         if (data && data.ok) {
@@ -100,7 +101,7 @@ export function UserManagementPanel({ isAdmin }: UserManagementPanelProps) {
     try {
       const res = await fetch('/api/admin/settings', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: adminAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           resendApiKey: resendKeyInput.trim(),
           mailFrom: mailFromInput.trim(),
@@ -131,7 +132,7 @@ export function UserManagementPanel({ isAdmin }: UserManagementPanelProps) {
     try {
       const res = await fetch('/api/admin/test-email', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: adminAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ to: testEmailTo.trim() }),
       });
       const data = await res.json().catch(() => ({}));
@@ -154,7 +155,7 @@ export function UserManagementPanel({ isAdmin }: UserManagementPanelProps) {
     setUsers(fallback);
 
     try {
-      const res = await fetch('/api/admin/users');
+      const res = await fetch('/api/admin/users', { headers: adminAuthHeaders() });
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.users)) {
@@ -178,34 +179,58 @@ export function UserManagementPanel({ isAdmin }: UserManagementPanelProps) {
   if (!isAdmin) return null;
 
   const handleToggleStatus = async (user: UserAccount) => {
+    const previousStatus = user.status;
     const nextStatus = user.status === 'suspended' ? 'active' : 'suspended';
+    setNotice(null);
     setUsers((prev) =>
       prev.map((u) => (u.id === user.id ? { ...u, status: nextStatus } : u))
     );
     try {
-      await fetch(`/api/admin/users/${encodeURIComponent(user.id)}`, {
+      const res = await fetch(`/api/admin/users/${encodeURIComponent(user.id)}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: adminAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ status: nextStatus }),
       });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        setUsers((prev) =>
+          prev.map((u) => (u.id === user.id ? { ...u, status: previousStatus } : u))
+        );
+        setNotice({ type: 'error', text: data.error || '계정 상태 변경에 실패했습니다.' });
+      }
     } catch {
-      // Ignore error
+      setUsers((prev) =>
+        prev.map((u) => (u.id === user.id ? { ...u, status: previousStatus } : u))
+      );
+      setNotice({ type: 'error', text: '서버 통신 중 오류로 계정 상태를 변경하지 못했습니다.' });
     }
   };
 
   const handleToggleRole = async (user: UserAccount) => {
+    const previousRole = user.role;
     const nextRole = user.role === 'admin' ? 'user' : 'admin';
+    setNotice(null);
     setUsers((prev) =>
       prev.map((u) => (u.id === user.id ? { ...u, role: nextRole } : u))
     );
     try {
-      await fetch(`/api/admin/users/${encodeURIComponent(user.id)}`, {
+      const res = await fetch(`/api/admin/users/${encodeURIComponent(user.id)}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: adminAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ role: nextRole }),
       });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        setUsers((prev) =>
+          prev.map((u) => (u.id === user.id ? { ...u, role: previousRole } : u))
+        );
+        setNotice({ type: 'error', text: data.error || '권한 변경에 실패했습니다.' });
+      }
     } catch {
-      // Ignore error
+      setUsers((prev) =>
+        prev.map((u) => (u.id === user.id ? { ...u, role: previousRole } : u))
+      );
+      setNotice({ type: 'error', text: '서버 통신 중 오류로 권한을 변경하지 못했습니다.' });
     }
   };
 
@@ -228,10 +253,7 @@ export function UserManagementPanel({ isAdmin }: UserManagementPanelProps) {
         `/api/admin/users/${encodeURIComponent(user.id)}/reset-password`,
         {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-admin-auth': 'true',
-          },
+          headers: adminAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({
             email: targetEmail,
             tempPassword,
@@ -272,13 +294,22 @@ export function UserManagementPanel({ isAdmin }: UserManagementPanelProps) {
   };
 
   const handleDeleteUser = async (userId: string) => {
+    setNotice(null);
+    const previousUsers = users;
     setUsers((prev) => prev.filter((u) => u.id !== userId));
     try {
-      await fetch(`/api/admin/users/${encodeURIComponent(userId)}`, {
+      const res = await fetch(`/api/admin/users/${encodeURIComponent(userId)}`, {
         method: 'DELETE',
+        headers: adminAuthHeaders(),
       });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        setUsers(previousUsers);
+        setNotice({ type: 'error', text: data.error || '계정 삭제에 실패했습니다.' });
+      }
     } catch {
-      // Ignore error
+      setUsers(previousUsers);
+      setNotice({ type: 'error', text: '서버 통신 중 오류로 계정을 삭제하지 못했습니다.' });
     }
   };
 
@@ -529,7 +560,7 @@ export function UserManagementPanel({ isAdmin }: UserManagementPanelProps) {
                 }
                 const res = await fetch('/api/screenshots/migrate', {
                   method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
+                  headers: adminAuthHeaders({ 'Content-Type': 'application/json' }),
                   body: JSON.stringify({ items: localItems.slice(0, 500) }),
                 });
                 const data = await res.json().catch(() => ({}));

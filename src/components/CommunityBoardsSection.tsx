@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import type { BoardPost, BoardType, RequestStatus, UserAccount } from '../types/game';
 import { useLanguage } from '../contexts/LanguageContext';
+import { authHeaders } from '../utils/apiAuth';
 
 interface CommunityBoardsSectionProps {
   currentUser: UserAccount | null;
@@ -76,13 +77,18 @@ export function CommunityBoardsSection({
     setPosts(localItems);
 
     try {
-      const res = await fetch(`/api/boards/${board}/posts`);
+      const res = await fetch(`/api/boards/${board}/posts`, {
+        headers: authHeaders(),
+      });
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.posts)) {
           const mergedMap = new Map<string, BoardPost>();
-          for (const lp of localItems) mergedMap.set(lp.id, lp);
           for (const sp of data.posts) mergedMap.set(sp.id, sp);
+          for (const lp of localItems) {
+            // 서버에 아직 없는 로컬 캐시 항목만 유지한다(서버 값이 우선).
+            if (!mergedMap.has(lp.id)) mergedMap.set(lp.id, lp);
+          }
           const sorted = Array.from(mergedMap.values()).sort((a, b) =>
             (b.createdAt || '').localeCompare(a.createdAt || '')
           );
@@ -117,24 +123,10 @@ export function CommunityBoardsSection({
     }
 
     setIsSubmitting(true);
-    const optimisticPost: BoardPost = {
-      id: `post-${activeBoard}-${Date.now()}`,
-      boardType: activeBoard,
-      title: cleanTitle,
-      content: cleanContent,
-      platform: activeBoard === 'request' ? platform : undefined,
-      requestStatus: activeBoard === 'request' ? 'pending' : undefined,
-      authorId: currentUser?.id,
-      authorNickname: effectiveAuthor,
-      likesCount: 0,
-      createdAt: new Date().toISOString(),
-    };
-
-    let savedPost = optimisticPost;
     try {
       const res = await fetch(`/api/boards/${activeBoard}/posts`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           title: cleanTitle,
           content: cleanContent,
@@ -143,51 +135,92 @@ export function CommunityBoardsSection({
           authorNickname: effectiveAuthor,
         }),
       });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.post) savedPost = data.post;
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.post) {
+        // 서버 저장 실패를 성공으로 꾸미지 않고 그대로 알린다.
+        setErrorMsg(
+          data.error ? `${t.boardErrSaveFailed} (${data.error})` : t.boardErrSaveFailed
+        );
+        return;
       }
+      const savedPost: BoardPost = data.post;
+      const nextList = [savedPost, ...posts.filter((p) => p.id !== savedPost.id)];
+      setPosts(nextList);
+      writeLocalPosts(activeBoard, nextList);
+      setTitle('');
+      setContent('');
     } catch {
-      // Keep local post
+      setErrorMsg(t.boardErrSaveFailed);
+    } finally {
+      setIsSubmitting(false);
     }
-
-    const nextList = [savedPost, ...posts.filter((p) => p.id !== savedPost.id)];
-    setPosts(nextList);
-    writeLocalPosts(activeBoard, nextList);
-    setTitle('');
-    setContent('');
-    setIsSubmitting(false);
   };
 
   const handleStatusChange = async (postId: string, nextStatus: RequestStatus) => {
+    if (!isAdmin) {
+      setErrorMsg(t.boardErrStatusFailed);
+      return;
+    }
+    setErrorMsg(null);
+    const previousList = posts;
     const nextList = posts.map((p) =>
       p.id === postId ? { ...p, requestStatus: nextStatus } : p
     );
     setPosts(nextList);
-    writeLocalPosts(activeBoard, nextList);
-
     try {
-      await fetch(`/api/boards/${activeBoard}/posts/${encodeURIComponent(postId)}/status`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ requestStatus: nextStatus }),
-      });
+      const res = await fetch(
+        `/api/boards/${activeBoard}/posts/${encodeURIComponent(postId)}/status`,
+        {
+          method: 'PATCH',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ requestStatus: nextStatus }),
+        }
+      );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        setPosts(previousList);
+        writeLocalPosts(activeBoard, previousList);
+        setErrorMsg(
+          data.error ? `${t.boardErrStatusFailed} (${data.error})` : t.boardErrStatusFailed
+        );
+        return;
+      }
+      const merged = nextList.map((p) =>
+        data.post && data.post.id === p.id ? { ...p, ...data.post } : p
+      );
+      setPosts(merged);
+      writeLocalPosts(activeBoard, merged);
     } catch {
-      // Ignore error
+      setPosts(previousList);
+      writeLocalPosts(activeBoard, previousList);
+      setErrorMsg(t.boardErrStatusFailed);
     }
   };
 
   const handleDeletePost = async (postId: string) => {
+    setErrorMsg(null);
+    const previousList = posts;
     const nextList = posts.filter((p) => p.id !== postId);
     setPosts(nextList);
-    writeLocalPosts(activeBoard, nextList);
-
     try {
-      await fetch(`/api/boards/${activeBoard}/posts/${encodeURIComponent(postId)}`, {
+      const res = await fetch(`/api/boards/${activeBoard}/posts/${encodeURIComponent(postId)}`, {
         method: 'DELETE',
+        headers: authHeaders(),
       });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        setPosts(previousList);
+        writeLocalPosts(activeBoard, previousList);
+        setErrorMsg(
+          data.error ? `${t.boardErrDeleteFailed} (${data.error})` : t.boardErrDeleteFailed
+        );
+        return;
+      }
+      writeLocalPosts(activeBoard, nextList);
     } catch {
-      // Ignore error
+      setPosts(previousList);
+      writeLocalPosts(activeBoard, previousList);
+      setErrorMsg(t.boardErrDeleteFailed);
     }
   };
 
@@ -371,10 +404,6 @@ export function CommunityBoardsSection({
             className="w-full rounded-xl border border-white/12 bg-[#0B0620] px-3.5 py-2.5 text-xs text-white focus:border-[#FF2E88] focus:outline-none"
           />
 
-          {errorMsg && (
-            <p className="text-xs text-rose-300">{errorMsg}</p>
-          )}
-
           <div className="flex justify-end">
             <button
               type="submit"
@@ -385,6 +414,16 @@ export function CommunityBoardsSection({
             </button>
           </div>
         </form>
+        )}
+
+        {/* 오류 알림 (서버 저장·수정·삭제 실패) */}
+        {errorMsg && (
+          <div
+            role="alert"
+            className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-200"
+          >
+            {errorMsg}
+          </div>
         )}
 
         {/* 게시글 목록 */}

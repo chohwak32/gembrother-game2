@@ -8,7 +8,7 @@ interface AuthModalProps {
   initialMode?: 'login' | 'register';
   currentUser: UserAccount | null;
   onClose: () => void;
-  onAuthSuccess: (user: UserAccount, isAdminLogin?: boolean) => void;
+  onAuthSuccess: (user: UserAccount, isAdminLogin?: boolean, token?: string) => void;
   onOpenForgotPassword?: () => void;
 }
 
@@ -110,7 +110,7 @@ export function AuthModal({
       if (res.ok && data.user) {
         const localUsers = readLocalUsers().filter((u) => u.username !== cleanUser);
         writeLocalUsers([{ ...data.user, password }, ...localUsers]);
-        onAuthSuccess(data.user, data.user.role === 'admin');
+        onAuthSuccess(data.user, data.user.role === 'admin', data.token);
         setInfoMsg(t.authInfoRegisterSuccess);
         onClose();
         return;
@@ -169,7 +169,8 @@ export function AuthModal({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id: cleanUser, password }),
         });
-        if (adminRes.ok) {
+        const adminData = await adminRes.json().catch(() => ({}));
+        if (adminRes.ok && adminData.token) {
           const adminUser: UserAccount = {
             id: 'admin-root',
             username: 'admin',
@@ -179,27 +180,19 @@ export function AuthModal({
             createdAt: new Date().toISOString(),
             lastLoginAt: new Date().toISOString(),
           };
-          onAuthSuccess(adminUser, true);
+          onAuthSuccess(adminUser, true, adminData.token as string);
           onClose();
           setIsSubmitting(false);
           return;
         }
+        if (!adminRes.ok) {
+          // 서버가 거부한 관리자 로그인은 클라이언트에서 우회하지 않는다(fail closed).
+          setErrorMsg(adminData.error || t.authErrInvalidCredentials);
+          setIsSubmitting(false);
+          return;
+        }
       } catch {
-        // Fallback when running on static Workers without Express /api/admin/login
-      }
-
-      if (password === 'Hoonsung32!') {
-        const adminUser: UserAccount = {
-          id: 'admin-root',
-          username: 'admin',
-          nickname: t.defaultAdminName,
-          role: 'admin',
-          status: 'active',
-          createdAt: new Date().toISOString(),
-          lastLoginAt: new Date().toISOString(),
-        };
-        onAuthSuccess(adminUser, true);
-        onClose();
+        setErrorMsg(t.authErrInvalidCredentials);
         setIsSubmitting(false);
         return;
       }
@@ -213,7 +206,7 @@ export function AuthModal({
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.user) {
-        onAuthSuccess(data.user, data.user.role === 'admin');
+        onAuthSuccess(data.user, data.user.role === 'admin', data.token);
         onClose();
         setIsSubmitting(false);
         return;

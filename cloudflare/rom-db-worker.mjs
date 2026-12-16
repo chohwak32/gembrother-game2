@@ -4,13 +4,27 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Admin-Token"
 };
 
-const NON_ROM_TABLES = new Set([
-  "users",
+// Publicly readable tables exposed through the unauthenticated /api/d1/:table GET endpoint.
+const PUBLIC_READ_TABLES = new Set([
   "games",
   "game_thumbnails",
   "game_comments",
-  "board_posts"
+  "board_posts",
+  "game_titles"
 ]);
+
+// Sensitive tables. These are never exposed without a verified admin token.
+const ADMIN_ONLY_TABLES = new Set([
+  "users",
+  "app_settings"
+]);
+
+const NON_ROM_TABLES = new Set([
+  ...PUBLIC_READ_TABLES,
+  ...ADMIN_ONLY_TABLES
+]);
+
+const BOARD_REQUEST_STATUSES = ["pending", "in_progress", "completed"];
 
 function json(data, status) {
   return new Response(JSON.stringify(data, null, 2), {
@@ -114,25 +128,304 @@ async function sha256Hex(text) {
   }).join("");
 }
 
-function makeToken(user) {
-  const payload = btoa(unescape(encodeURIComponent(JSON.stringify({
-    id: user.id,
-    username: user.username,
-    role: user.role || "user",
-    exp: Date.now() + 7 * 24 * 60 * 60 * 1000
-  }))));
-  return "gb." + payload;
+/* ------------------------------------------------------------------ *
+ * Session / admin tokens (HMAC-SHA256 signed, no unsigned fallback)  *
+ * ------------------------------------------------------------------ */
+
+const USER_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const ADMIN_TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
+const HMAC_KEY_CACHE = new Map();
+let AUTH_SECRET_CACHE = "";
+
+function bytesToHex(bytes) {
+  return Array.from(new Uint8Array(bytes)).map(function (b) {
+    return b.toString(16).padStart(2, "0");
+  }).join("");
+}
+
+function b64urlEncodeUtf8(text) {
+  const bytes = new TextEncoder().encode(String(text));
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function b64urlDecodeUtf8(text) {
+  const norm = String(text || "").replace(/-/g, "+").replace(/_/g, "/");
+  const padded = norm.length % 4 === 0 ? norm : norm + "=".repeat(4 - (norm.length % 4));
+  const bin = atob(padded);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+function timingSafeEqualHex(a, b) {
+  const left = String(a || "");
+  const right = String(b || "");
+  if (left.length !== right.length || left.length === 0) return false;
+  let diff = 0;
+  for (let i = 0; i < left.length; i++) diff |= left.charCodeAt(i) ^ right.charCodeAt(i);
+  return diff === 0;
+}
+
+async function getHmacKey(secret) {
+  const material = String(secret);
+  const cached = HMAC_KEY_CACHE.get(material);
+  if (cached) return cached;
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(material),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  HMAC_KEY_CACHE.set(material, key);
+  return key;
+}
+
+async function hmacHex(secret, message) {
+  const key = await getHmacKey(secret);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(String(message)));
+  return bytesToHex(sig);
+}
+
+// Secret resolution order: explicit Wrangler secret, then a random secret that is
+// generated once and stored in D1 app_settings. When neither is available the caller
+// fails closed: no token can be signed or verified.
+async function resolveAuthSecret(env) {
+  const fromEnv = env && (env.AUTH_SECRET || env.ADMIN_TOKEN || env.ADMIN_PASSWORD);
+  if (fromEnv && String(fromEnv).trim()) return "env:" + String(fromEnv).trim();
+  if (AUTH_SECRET_CACHE) return AUTH_SECRET_CACHE;
+  const db = pickDb(env);
+  if (!db) return "";
+  try {
+    await ensureSettingsTable(db);
+    const row = await db
+      .prepare('SELECT value FROM "app_settings" WHERE key = ?')
+      .bind("AUTH_SECRET")
+      .first();
+    if (row && row.value && String(row.value).trim().length >= 32) {
+      AUTH_SECRET_CACHE = "d1:" + String(row.value).trim();
+      return AUTH_SECRET_CACHE;
+    }
+    const generated = bytesToHex(crypto.getRandomValues(new Uint8Array(32)));
+    await db
+      .prepare('INSERT OR REPLACE INTO "app_settings" (key, value, updated_at) VALUES (?, ?, ?)')
+      .bind("AUTH_SECRET", generated, Date.now())
+      .run();
+    AUTH_SECRET_CACHE = "d1:" + generated;
+    return AUTH_SECRET_CACHE;
+  } catch (e) {
+    return "";
+  }
+}
+
+async function signToken(payload, env) {
+  const secret = await resolveAuthSecret(env);
+  if (!secret) return "";
+  const body = b64urlEncodeUtf8(JSON.stringify(payload));
+  const signature = await hmacHex(secret, body);
+  return "gb." + body + "." + signature;
+}
+
+async function verifyToken(token, env) {
+  const raw = String(token || "").trim();
+  if (!raw) return null;
+  const parts = raw.split(".");
+  if (parts.length !== 3 || parts[0] !== "gb") return null;
+  const secret = await resolveAuthSecret(env);
+  if (!secret) return null;
+  const expected = await hmacHex(secret, parts[1]);
+  if (!timingSafeEqualHex(expected, parts[2])) return null;
+  let payload = null;
+  try {
+    payload = JSON.parse(b64urlDecodeUtf8(parts[1]));
+  } catch (e) {
+    return null;
+  }
+  if (!payload || typeof payload !== "object") return null;
+  const exp = Number(payload.exp || 0);
+  if (!exp || exp <= Date.now()) return null;
+  return payload;
+}
+
+async function makeUserToken(user, env) {
+  return signToken(
+    {
+      typ: "user",
+      sub: String(user.id || ""),
+      username: String(user.username || ""),
+      nick: String(user.nickname || user.username || ""),
+      role: user.role === "admin" ? "admin" : "user",
+      exp: Date.now() + USER_TOKEN_TTL_MS
+    },
+    env
+  );
+}
+
+async function makeAdminToken(env) {
+  return signToken(
+    {
+      typ: "admin",
+      sub: "admin-root",
+      username: "admin",
+      nick: "admin",
+      role: "admin",
+      exp: Date.now() + ADMIN_TOKEN_TTL_MS
+    },
+    env
+  );
+}
+
+async function readAuth(request, env) {
+  const headers = request.headers;
+  let token = "";
+  const authHeader = headers.get("authorization") || "";
+  const bearer = authHeader.match(/^Bearer\s+(.+)$/i);
+  if (bearer) token = bearer[1].trim();
+  if (!token) token = String(headers.get("x-admin-token") || "").trim();
+  if (!token) return null;
+  return await verifyToken(token, env);
+}
+
+function isAdminAuth(auth) {
+  return Boolean(auth && (auth.typ === "admin" || auth.role === "admin"));
+}
+
+async function requireAdminAuth(request, env) {
+  const auth = await readAuth(request, env);
+  if (!auth) {
+    return {
+      auth: null,
+      response: json({ ok: false, error: "관리자 인증이 필요합니다. 다시 로그인해 주세요." }, 401)
+    };
+  }
+  if (!isAdminAuth(auth)) {
+    return { auth: auth, response: json({ ok: false, error: "관리자 권한이 없습니다." }, 403) };
+  }
+  return { auth: auth, response: null };
+}
+
+async function getTableColumns(db, table) {
+  const safeTable = String(table || "").replace(/"/g, "");
+  const res = await db.prepare('PRAGMA table_info("' + safeTable + '")').all();
+  const rows = res && Array.isArray(res.results) ? res.results : [];
+  return new Set(
+    rows.map(function (r) {
+      return String(r && r.name ? r.name : "");
+    }).filter(Boolean)
+  );
+}
+
+// Adds a column when the live D1 table does not have it yet, then verifies it really
+// exists. A failure that leaves the column missing is raised instead of swallowed.
+async function addColumnIfMissing(db, table, column, type) {
+  let cols = await getTableColumns(db, table);
+  if (!cols.size) return cols;
+  if (cols.has(column)) return cols;
+  let alterError = null;
+  try {
+    await db.prepare('ALTER TABLE "' + table + '" ADD COLUMN "' + column + '" ' + type).run();
+  } catch (e) {
+    alterError = e;
+  }
+  cols = await getTableColumns(db, table);
+  if (!cols.has(column)) {
+    throw new Error(
+      '"' + table + '" 테이블에 "' + column + '" 컬럼을 추가하지 못했습니다: ' +
+        (alterError && alterError.message ? alterError.message : "unknown error")
+    );
+  }
+  return cols;
+}
+
+// Live D1 uses board_type / author_nickname / updated_at; older local databases used
+// board / user_id. Both shapes are handled by inspecting PRAGMA table_info.
+async function ensureBoardPostsTable(db) {
+  let cols = await getTableColumns(db, "board_posts");
+  if (!cols.size) {
+    await db
+      .prepare(
+        'CREATE TABLE IF NOT EXISTS "board_posts" (id TEXT PRIMARY KEY, board_type TEXT NOT NULL, author_nickname TEXT NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL, platform TEXT, request_status TEXT DEFAULT \'pending\', author_id TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)'
+      )
+      .run();
+    cols = await getTableColumns(db, "board_posts");
+  }
+  const optionalColumns = [
+    ["board_type", "TEXT"],
+    ["author_nickname", "TEXT"],
+    ["platform", "TEXT"],
+    ["request_status", "TEXT DEFAULT 'pending'"],
+    ["author_id", "TEXT"],
+    ["updated_at", "INTEGER"]
+  ];
+  for (const pair of optionalColumns) {
+    cols = await addColumnIfMissing(db, "board_posts", pair[0], pair[1]);
+  }
+  return cols;
+}
+
+async function ensureGameCommentsTable(db) {
+  let cols = await getTableColumns(db, "game_comments");
+  if (!cols.size) {
+    await db
+      .prepare(
+        'CREATE TABLE IF NOT EXISTS "game_comments" (id TEXT PRIMARY KEY, game_id TEXT NOT NULL, author_nickname TEXT, content TEXT NOT NULL, created_at INTEGER NOT NULL)'
+      )
+      .run();
+    cols = await getTableColumns(db, "game_comments");
+  }
+  cols = await addColumnIfMissing(db, "game_comments", "author_nickname", "TEXT");
+  return cols;
+}
+
+function mapBoardPostRow(row, boardFallback) {
+  const r = row || {};
+  const rawStatus = String(r.request_status || "pending");
+  const status = BOARD_REQUEST_STATUSES.indexOf(rawStatus) >= 0 ? rawStatus : "pending";
+  return {
+    id: r.id,
+    boardType: r.board_type || r.board || boardFallback || "free",
+    title: r.title || "",
+    content: r.content || "",
+    platform: r.platform || undefined,
+    requestStatus: status,
+    authorId: r.author_id || r.user_id || undefined,
+    authorNickname: r.author_nickname || r.user_id || "익명",
+    likesCount: 0,
+    createdAt: r.created_at ? new Date(Number(r.created_at)).toISOString() : new Date().toISOString(),
+    updatedAt: r.updated_at ? new Date(Number(r.updated_at)).toISOString() : undefined
+  };
+}
+
+function mapCommentRow(row, gameIdFallback) {
+  const r = row || {};
+  const author = r.author_nickname || r.user_id || "익명";
+  return {
+    id: r.id,
+    gameId: r.game_id || gameIdFallback || "",
+    author: author,
+    authorNickname: author,
+    content: r.content || "",
+    createdAt: r.created_at ? new Date(Number(r.created_at)).toISOString() : new Date().toISOString()
+  };
 }
 
 async function ensureUsersTable(db) {
   await db.prepare(
     'CREATE TABLE IF NOT EXISTS "users" (id TEXT PRIMARY KEY, username TEXT UNIQUE, email TEXT, nickname TEXT, password_hash TEXT, role TEXT DEFAULT \'user\', status TEXT DEFAULT \'active\', created_at INTEGER NOT NULL, last_login_at INTEGER)'
   ).run().catch(function () {});
-  await db.prepare('ALTER TABLE "users" ADD COLUMN username TEXT').run().catch(function () {});
-  await db.prepare('ALTER TABLE "users" ADD COLUMN nickname TEXT').run().catch(function () {});
-  await db.prepare('ALTER TABLE "users" ADD COLUMN password_hash TEXT').run().catch(function () {});
-  await db.prepare('ALTER TABLE "users" ADD COLUMN status TEXT DEFAULT \'active\'').run().catch(function () {});
-  await db.prepare('ALTER TABLE "users" ADD COLUMN last_login_at INTEGER').run().catch(function () {});
+  const columns = [
+    ["username", "TEXT"],
+    ["nickname", "TEXT"],
+    ["password_hash", "TEXT"],
+    ["status", "TEXT DEFAULT 'active'"],
+    ["last_login_at", "INTEGER"],
+    ["role", "TEXT DEFAULT 'user'"]
+  ];
+  for (const pair of columns) {
+    await addColumnIfMissing(db, "users", pair[0], pair[1]);
+  }
 }
 
 async function ensureSettingsTable(db) {
@@ -493,6 +786,8 @@ export default {
       const thumbMatch = path.match(/^\/api\/db\/games\/([^/]+)\/thumbnail$/i);
       const titleMatch = path.match(/^\/api\/db\/games\/([^/]+)\/title$/i);
       if (request.method === "PATCH" && titleMatch) {
+        const guard = await requireAdminAuth(request, env);
+        if (guard.response) return guard.response;
         const gameId = decodeURIComponent(titleMatch[1]);
         const body = await request.json().catch(function () { return {}; });
         const rawLocalized = body && body.localizedTitles && typeof body.localizedTitles === "object" ? body.localizedTitles : null;
@@ -600,6 +895,8 @@ export default {
       }
 
       if (request.method === "PATCH" && thumbMatch) {
+        const guard = await requireAdminAuth(request, env);
+        if (guard.response) return guard.response;
         const gameId = decodeURIComponent(thumbMatch[1]);
         const body = await request.json().catch(function () { return {}; });
         const thumbUrl = body && typeof body.thumbnail === "string" ? body.thumbnail : "";
@@ -627,77 +924,256 @@ export default {
         return json({ ok: true, games: [] });
       }
 
-      // Compatibility endpoint: /api/boards/:board/posts -> D1 board_posts
+      // Community boards -> D1 board_posts (live schema: board_type, author_nickname, updated_at)
       const boardMatch = path.match(/^\/api\/boards\/([a-z0-9_-]+)\/posts$/i);
+      const boardStatusMatch = path.match(/^\/api\/boards\/([a-z0-9_-]+)\/posts\/([^/]+)\/status$/i);
+      const boardPostMatch = path.match(/^\/api\/boards\/([a-z0-9_-]+)\/posts\/([^/]+)$/i);
+
       if (boardMatch) {
         const board = boardMatch[1];
         const db = pickDb(env, url.searchParams.get("db"));
-        if (!db) return json({ ok: true, posts: [] });
+        if (!db) return json({ ok: false, error: "D1 바인딩이 연결되지 않았습니다." }, 500);
+
         if (request.method === "GET") {
-          const res = await db
-            .prepare('SELECT * FROM "board_posts" WHERE board = ? ORDER BY created_at DESC LIMIT 100')
-            .bind(board)
-            .all()
-            .catch(function () { return { results: [] }; });
+          const cols = await ensureBoardPostsTable(db);
+          const hasBoardType = cols.has("board_type");
+          const hasBoard = cols.has("board");
+          const whereClause =
+            hasBoardType && hasBoard
+              ? 'WHERE ("board_type" = ? OR "board" = ?)'
+              : 'WHERE "' + (hasBoardType ? "board_type" : "board") + '" = ?';
+          const filtered = db.prepare(
+            'SELECT * FROM "board_posts" ' + whereClause + " ORDER BY created_at DESC LIMIT 100"
+          );
+          const res = hasBoardType && hasBoard
+            ? await filtered.bind(board, board).all()
+            : await filtered.bind(board).all();
           const posts = (res && res.results ? res.results : []).map(function (r) {
-            return {
-              id: r.id,
-              boardType: r.board || board,
-              title: r.title,
-              content: r.content,
-              authorNickname: r.user_id || "익명",
-              createdAt: r.created_at ? new Date(Number(r.created_at)).toISOString() : new Date().toISOString()
-            };
+            return mapBoardPostRow(r, board);
           });
           return json({ ok: true, posts: posts });
         }
+
         if (request.method === "POST") {
+          const auth = await readAuth(request, env);
+          if (!auth) {
+            return json({ ok: false, error: "게시글 작성은 로그인한 회원만 가능합니다." }, 401);
+          }
           const body = await request.json().catch(function () { return {}; });
-          const id = "post-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
-          const createdAt = Date.now();
-          await db
-            .prepare('INSERT INTO "board_posts" (id, board, user_id, title, content, created_at) VALUES (?, ?, ?, ?, ?, ?)')
-            .bind(id, board, body.authorNickname || "user", body.title || "", body.content || "", createdAt)
-            .run()
-            .catch(function () {});
-          return json({ ok: true, id: id }, 201);
+          const title = String(body.title || "").trim();
+          const content = String(body.content || "").trim();
+          if (!title || !content) {
+            return json({ ok: false, error: "제목과 내용을 모두 입력해 주세요." }, 400);
+          }
+          const cols = await ensureBoardPostsTable(db);
+          const authorId = String(auth.sub || "");
+          const authorNickname =
+            String(body.authorNickname || auth.nick || auth.username || "").trim().slice(0, 40) ||
+            (isAdminAuth(auth) ? "관리자" : "회원");
+          const now = Date.now();
+          const id = "post-" + now + "-" + Math.random().toString(36).slice(2, 7);
+          const insertCols = [];
+          const insertValues = [];
+          const push = function (column, value) {
+            if (cols.has(column)) {
+              insertCols.push(column);
+              insertValues.push(value);
+            }
+          };
+          push("id", id);
+          // 과거 스키마(board) 와 운영 스키마(board_type) 컬럼이 둘 다 있으면 양쪽에 같은 값을 넣는다.
+          push("board_type", board);
+          push("board", board);
+          push("author_nickname", authorNickname);
+          push("author_id", authorId);
+          push("user_id", authorId);
+          push("title", title);
+          push("content", content);
+          push("platform", board === "request" ? String(body.platform || "").trim().slice(0, 60) || null : null);
+          push("request_status", "pending");
+          push("created_at", now);
+          push("updated_at", now);
+          const sql =
+            'INSERT INTO "board_posts" (' +
+            insertCols.map(function (c) { return '"' + c + '"'; }).join(", ") +
+            ") VALUES (" +
+            insertCols.map(function () { return "?"; }).join(", ") +
+            ")";
+          try {
+            const stmt = db.prepare(sql);
+            await stmt.bind.apply(stmt, insertValues).run();
+          } catch (e) {
+            return json(
+              {
+                ok: false,
+                error: "게시글 저장 실패: " + (e && e.message ? e.message : String(e))
+              },
+              500
+            );
+          }
+          const saved = await db.prepare('SELECT * FROM "board_posts" WHERE id = ? LIMIT 1').bind(id).first();
+          const post = saved
+            ? mapBoardPostRow(saved, board)
+            : {
+                id: id,
+                boardType: board,
+                title: title,
+                content: content,
+                platform: board === "request" ? String(body.platform || "") : undefined,
+                requestStatus: "pending",
+                authorId: authorId || undefined,
+                authorNickname: authorNickname,
+                likesCount: 0,
+                createdAt: new Date(now).toISOString(),
+                updatedAt: new Date(now).toISOString()
+              };
+          return json({ ok: true, post: post }, 201);
         }
+
+        return json({ ok: false, error: "Method not allowed" }, 405);
+      }
+
+      if (boardStatusMatch && request.method === "PATCH") {
+        const guard = await requireAdminAuth(request, env);
+        if (guard.response) return guard.response;
+        const board = boardStatusMatch[1];
+        const postId = decodeURIComponent(boardStatusMatch[2]);
+        const db = pickDb(env, url.searchParams.get("db"));
+        if (!db) return json({ ok: false, error: "D1 바인딩이 연결되지 않았습니다." }, 500);
+        const body = await request.json().catch(function () { return {}; });
+        const nextStatus = String(body.requestStatus || "");
+        if (BOARD_REQUEST_STATUSES.indexOf(nextStatus) < 0) {
+          return json({ ok: false, error: "허용되지 않은 처리 상태입니다." }, 400);
+        }
+        await ensureBoardPostsTable(db);
+        const res = await db
+          .prepare('UPDATE "board_posts" SET request_status = ?, updated_at = ? WHERE id = ?')
+          .bind(nextStatus, Date.now(), postId)
+          .run();
+        const changes = res && res.meta ? Number(res.meta.changes || 0) : 0;
+        if (!changes) {
+          return json({ ok: false, error: "게시글을 찾을 수 없습니다." }, 404);
+        }
+        const saved = await db.prepare('SELECT * FROM "board_posts" WHERE id = ? LIMIT 1').bind(postId).first();
+        return json({
+          ok: true,
+          post: saved ? mapBoardPostRow(saved, board) : { id: postId, requestStatus: nextStatus }
+        });
+      }
+
+      if (boardPostMatch && request.method === "DELETE") {
+        const auth = await readAuth(request, env);
+        if (!auth) {
+          return json({ ok: false, error: "로그인이 필요합니다." }, 401);
+        }
+        const board = boardPostMatch[1];
+        const postId = decodeURIComponent(boardPostMatch[2]);
+        const db = pickDb(env, url.searchParams.get("db"));
+        if (!db) return json({ ok: false, error: "D1 바인딩이 연결되지 않았습니다." }, 500);
+        await ensureBoardPostsTable(db);
+        const row = await db.prepare('SELECT * FROM "board_posts" WHERE id = ? LIMIT 1').bind(postId).first();
+        if (!row) {
+          return json({ ok: false, error: "게시글을 찾을 수 없습니다." }, 404);
+        }
+        const ownerId = String(row.author_id || row.user_id || "");
+        if (!isAdminAuth(auth) && (!ownerId || ownerId !== String(auth.sub || ""))) {
+          return json({ ok: false, error: "본인이 작성한 게시글이나 관리자만 삭제할 수 있습니다." }, 403);
+        }
+        const res = await db.prepare('DELETE FROM "board_posts" WHERE id = ?').bind(postId).run();
+        const changes = res && res.meta ? Number(res.meta.changes || 0) : 0;
+        if (!changes) {
+          return json({ ok: false, error: "게시글을 삭제하지 못했습니다." }, 500);
+        }
+        return json({ ok: true, deletedId: postId, boardType: board });
       }
 
       // Compatibility endpoint: /api/games/:gameId/comments -> D1 game_comments
       const commentMatch = path.match(/^\/api\/games\/([^/]+)\/comments$/i);
+      const commentOneMatch = path.match(/^\/api\/games\/([^/]+)\/comments\/([^/]+)$/i);
       if (commentMatch) {
         const gameId = decodeURIComponent(commentMatch[1]);
         const db = pickDb(env, url.searchParams.get("db"));
-        if (!db) return json({ ok: true, comments: [] });
+        if (!db) return json({ ok: false, error: "D1 바인딩이 연결되지 않았습니다." }, 500);
         if (request.method === "GET") {
+          await ensureGameCommentsTable(db);
           const res = await db
             .prepare('SELECT * FROM "game_comments" WHERE game_id = ? ORDER BY created_at DESC LIMIT 100')
             .bind(gameId)
-            .all()
-            .catch(function () { return { results: [] }; });
+            .all();
           const comments = (res && res.results ? res.results : []).map(function (r) {
-            return {
-              id: r.id,
-              gameId: r.game_id,
-              authorNickname: r.user_id || "익명",
-              content: r.content,
-              createdAt: r.created_at ? new Date(Number(r.created_at)).toISOString() : new Date().toISOString()
-            };
+            return mapCommentRow(r, gameId);
           });
           return json({ ok: true, comments: comments });
         }
         if (request.method === "POST") {
           const body = await request.json().catch(function () { return {}; });
-          const id = "cmt-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
-          const createdAt = Date.now();
-          await db
-            .prepare('INSERT INTO "game_comments" (id, game_id, user_id, content, created_at) VALUES (?, ?, ?, ?, ?)')
-            .bind(id, gameId, body.authorNickname || "user", body.content || "", createdAt)
-            .run()
-            .catch(function () {});
-          return json({ ok: true, id: id }, 201);
+          const auth = await readAuth(request, env);
+          const content = String(body.content || "").trim();
+          if (!content) {
+            return json({ ok: false, error: "댓글 내용을 입력해 주세요." }, 400);
+          }
+          const cols = await ensureGameCommentsTable(db);
+          const authorNickname =
+            String(body.author || body.authorNickname || (auth && (auth.nick || auth.username)) || "").trim().slice(0, 40) ||
+            "익명";
+          const now = Date.now();
+          const id = "cmt-" + now + "-" + Math.random().toString(36).slice(2, 7);
+          const insertCols = [];
+          const insertValues = [];
+          const push = function (column, value) {
+            if (cols.has(column)) {
+              insertCols.push(column);
+              insertValues.push(value);
+            }
+          };
+          push("id", id);
+          push("game_id", gameId);
+          push("author_nickname", authorNickname);
+          push("user_id", auth && auth.sub ? String(auth.sub) : null);
+          push("content", content.slice(0, 2000));
+          push("created_at", now);
+          const sql =
+            'INSERT INTO "game_comments" (' +
+            insertCols.map(function (c) { return '"' + c + '"'; }).join(", ") +
+            ") VALUES (" +
+            insertCols.map(function () { return "?"; }).join(", ") +
+            ")";
+          try {
+            const stmt = db.prepare(sql);
+            await stmt.bind.apply(stmt, insertValues).run();
+          } catch (e) {
+            return json(
+              { ok: false, error: "댓글 저장 실패: " + (e && e.message ? e.message : String(e)) },
+              500
+            );
+          }
+          const saved = await db.prepare('SELECT * FROM "game_comments" WHERE id = ? LIMIT 1').bind(id).first();
+          return json(
+            {
+              ok: true,
+              comment: saved
+                ? mapCommentRow(saved, gameId)
+                : { id: id, gameId: gameId, author: authorNickname, authorNickname: authorNickname, content: content, createdAt: new Date(now).toISOString() }
+            },
+            201
+          );
         }
+        return json({ ok: false, error: "Method not allowed" }, 405);
+      }
+
+      if (commentOneMatch && request.method === "DELETE") {
+        const guard = await requireAdminAuth(request, env);
+        if (guard.response) return guard.response;
+        const commentId = decodeURIComponent(commentOneMatch[2]);
+        const db = pickDb(env, url.searchParams.get("db"));
+        if (!db) return json({ ok: false, error: "D1 바인딩이 연결되지 않았습니다." }, 500);
+        await ensureGameCommentsTable(db);
+        const res = await db.prepare('DELETE FROM "game_comments" WHERE id = ?').bind(commentId).run();
+        const changes = res && res.meta ? Number(res.meta.changes || 0) : 0;
+        if (!changes) {
+          return json({ ok: false, error: "댓글을 찾을 수 없습니다." }, 404);
+        }
+        return json({ ok: true, deletedId: commentId });
       }
 
       const d1Match = path.match(/^\/api\/d1\/([a-z0-9_]+)$/i);
@@ -709,11 +1185,27 @@ export default {
           return json({ ok: false, error: "D1 binding is missing." }, 500);
         }
         if (request.method === "GET") {
+          // users / app_settings 를 포함한 모든 비공개 테이블은 관리자 토큰이 있어야만 읽을 수 있다.
+          if (ADMIN_ONLY_TABLES.has(table)) {
+            const guard = await requireAdminAuth(request, env);
+            if (guard.response) return guard.response;
+          }
           const limit = Math.min(500, Math.max(1, Number(url.searchParams.get("limit") || "50")));
           const res = await db.prepare('SELECT * FROM "' + table + '" LIMIT ?').bind(limit).all();
           const rows = res && res.results ? res.results : [];
+          if (table === "users") {
+            const safeRows = rows.map(function (row) {
+              const copy = Object.assign({}, row);
+              delete copy.password_hash;
+              return copy;
+            });
+            return json({ ok: true, table: table, count: safeRows.length, rows: safeRows });
+          }
           return json({ ok: true, table: table, count: rows.length, rows: rows });
         }
+        // 쓰기(POST/DELETE)는 관리자 토큰 없이는 허용하지 않는다.
+        const writeGuard = await requireAdminAuth(request, env);
+        if (writeGuard.response) return writeGuard.response;
         if (request.method === "POST") {
           const body = await request.json();
           const record = body && typeof body === "object" ? body : {};
@@ -763,6 +1255,7 @@ export default {
           }
           return json({ ok: false, error: "id query param is required." }, 400);
         }
+        return json({ ok: false, error: "Method not allowed" }, 405);
       }
 
       if (request.method === "POST" && path === "/api/auth/register") {
@@ -823,7 +1316,7 @@ export default {
         return json({
           ok: true,
           user: userObj,
-          token: makeToken(userObj),
+          token: await makeUserToken(userObj, env),
           emailSent: mailResult.sent,
           emailWarning: mailResult.sent ? undefined : mailResult.reason
         }, 201);
@@ -861,7 +1354,7 @@ export default {
           return json({ ok: false, error: "계정을 찾을 수 없습니다." }, 404);
         }
         const curHash = await sha256Hex(currentPassword);
-        if (matchedRow.password_hash && matchedRow.password_hash !== curHash) {
+        if (!matchedRow.password_hash || matchedRow.password_hash !== curHash) {
           return json({ ok: false, error: "현재(임시) 비밀번호가 일치하지 않습니다." }, 401);
         }
         const nextHash = await sha256Hex(newPassword);
@@ -899,7 +1392,7 @@ export default {
           return json({ ok: false, error: "정지된 계정입니다." }, 403);
         }
         const pwHash = await sha256Hex(password);
-        if (row.password_hash && row.password_hash !== pwHash) {
+        if (!row.password_hash || row.password_hash !== pwHash) {
           return json({ ok: false, error: "아이디 또는 비밀번호가 일치하지 않습니다." }, 401);
         }
         const now = Date.now();
@@ -918,7 +1411,7 @@ export default {
           createdAt: row.created_at ? new Date(Number(row.created_at)).toISOString() : new Date(now).toISOString(),
           lastLoginAt: new Date(now).toISOString()
         };
-        return json({ ok: true, user: userObj, token: makeToken(userObj) });
+        return json({ ok: true, user: userObj, token: await makeUserToken(userObj, env) });
       }
 
       if (request.method === "POST" && path === "/api/auth/forgot-password") {
@@ -952,64 +1445,64 @@ export default {
               .catch(function () { return null; });
             if (rowByUser) {
               const registeredEmail = String(rowByUser.email || "").trim().toLowerCase();
-              if (registeredEmail && registeredEmail !== email) {
+              if (!registeredEmail) {
+                // 등록된 이메일이 없는 계정은 메일로 재설정할 수 없다(관리자 재설정 사용).
+                matchedUser = null;
+                break;
+              }
+              if (registeredEmail !== email) {
+                // 입력한 주소로는 발송하지 않는다. 임시 비밀번호는 응답으로 절대 반환하지 않는다.
                 return json({
-                  ok: false,
-                  error: "입력하신 이메일이 계정에 등록된 이메일과 일치하지 않습니다."
-                }, 400);
+                  ok: true,
+                  message:
+                    "등록된 계정과 이메일이 일치하는 경우에만 안내 메일이 발송됩니다. 메일함을 확인해 주세요."
+                });
               }
               matchedUser = { db: db, row: rowByUser };
               break;
             }
           }
         }
-        if (matchedUser) {
-          tempPassword = "GB-" + Math.random().toString(36).slice(2, 8).toUpperCase();
-          const pwHash = await sha256Hex(tempPassword);
-          for (const db of targets) {
-            await db
-              .prepare('UPDATE "users" SET password_hash = ? WHERE lower(username) = ?')
-              .bind(pwHash, username)
-              .run()
-              .catch(function () {});
-          }
+        if (!matchedUser) {
+          // 계정 존재 여부나 등록 이메일을 응답으로 노출하지 않는다.
+          return json({
+            ok: true,
+            message:
+              "등록된 계정과 이메일이 일치하는 경우에만 안내 메일이 발송됩니다. 메일함을 확인해 주세요."
+          });
         }
+        tempPassword = "GB-" + bytesToHex(crypto.getRandomValues(new Uint8Array(4))).toUpperCase();
+        // 메일 발송이 확인된 뒤에만 비밀번호를 변경한다. 실패하면 기존 비밀번호를 유지한다(fail closed).
         const mailCfg = await getMailConfig(env);
         const mailResult = await sendTransactionalEmail(
           env,
           email,
           "[GemBrother] 임시 비밀번호 안내",
-          "<p>요청하신 <strong>" + username + "</strong> 계정의 비밀번호 재설정 안내입니다.</p>" + (tempPassword ? "<p>임시 비밀번호: <strong>" + tempPassword + "</strong></p>" : "<p>로그인 화면에서 비밀번호를 다시 설정해 주세요.</p>"),
-          "GemBrother 비밀번호 재설정 안내: " + (tempPassword || "로그인 화면에서 재설정해 주세요.")
+          "<p>요청하신 <strong>" + username + "</strong> 계정의 비밀번호 재설정 안내입니다.</p><p>임시 비밀번호: <strong>" + tempPassword + "</strong></p><p>로그인 후 반드시 비밀번호를 변경해 주세요.</p>",
+          "GemBrother 비밀번호 재설정 안내 - 임시 비밀번호: " + tempPassword
         );
         if (!mailResult.sent) {
           const reasonText = String(mailResult.reason || "");
-          if (mailResult.sandboxBlocked && tempPassword) {
-            return json({
-              ok: true,
-              sandboxBlocked: true,
-              tempPassword: tempPassword,
-              mailConfigured: Boolean(mailCfg.apiKey),
-              mailFrom: mailCfg.fromAddr,
-              message: "Resend 도메인 미인증으로 외부 메일 발송이 차단되어 임시 비밀번호가 발급되었습니다: " + tempPassword + " (로그인 후 비밀번호를 변경하세요. resend.com/domains 인증 시 메일로 발송됩니다.)"
-            });
-          }
           return json({
             ok: false,
             mailConfigured: Boolean(mailCfg.apiKey),
-            mailFrom: mailCfg.fromAddr,
-            tempPasswordIssued: Boolean(tempPassword),
-            error: "메일 발송 실패: " + reasonText
+            error:
+              "메일 발송에 실패하여 비밀번호가 변경되지 않았습니다. 관리자에게 문의해 주세요. (" +
+              reasonText +
+              ")"
           }, 502);
+        }
+        const tempHash = await sha256Hex(tempPassword);
+        for (const db of targets) {
+          await db
+            .prepare('UPDATE "users" SET password_hash = ? WHERE lower(username) = ?')
+            .bind(tempHash, username)
+            .run();
         }
         return json({
           ok: true,
-          mailFrom: mailCfg.fromAddr,
-          warning: mailResult.warning || undefined,
-          redirectedTo: mailResult.redirectedTo || undefined,
-          message: mailResult.redirectedTo
-            ? (mailResult.redirectedTo + " 주소로 샌드박스 대체 발송되었습니다. (원래 수신자: " + email + ")")
-            : (email + " 주소로 비밀번호 재설정 메일을 발송했습니다.")
+          message: email + " 주소로 임시 비밀번호 안내 메일을 발송했습니다. 로그인 후 비밀번호를 변경해 주세요.",
+          warning: mailResult.warning || undefined
         });
       }
 
@@ -1017,13 +1510,35 @@ export default {
         const body = await request.json().catch(function () { return {}; });
         const password = String(body.password || "");
         const expected = env && env.ADMIN_PASSWORD ? String(env.ADMIN_PASSWORD) : "";
-        if (expected && password === expected) {
-          return json({ ok: true, token: "admin." + btoa(String(Date.now())) });
+        if (!expected) {
+          return json({
+            ok: false,
+            error:
+              "서버에 관리자 비밀번호(ADMIN_PASSWORD)가 설정되어 있지 않습니다. wrangler secret put ADMIN_PASSWORD 로 설정한 뒤 다시 시도해 주세요."
+          }, 503);
+        }
+        const givenHash = await sha256Hex(password);
+        const expectedHash = await sha256Hex(expected);
+        if (password && timingSafeEqualHex(givenHash, expectedHash)) {
+          const token = await makeAdminToken(env);
+          if (!token) {
+            return json(
+              { ok: false, error: "서버 서명 키(AUTH_SECRET)를 준비하지 못했습니다. 관리자에게 문의해 주세요." },
+              500
+            );
+          }
+          return json({
+            ok: true,
+            token: token,
+            admin: { id: "admin-root", username: "admin", nickname: "admin", role: "admin" }
+          });
         }
         return json({ ok: false, error: "관리자 비밀번호가 올바르지 않습니다." }, 401);
       }
 
       if (path === "/api/admin/settings") {
+        const guard = await requireAdminAuth(request, env);
+        if (guard.response) return guard.response;
         if (request.method === "GET") {
           const cfg = await getMailConfig(env);
           const masked = cfg.apiKey
@@ -1074,6 +1589,8 @@ export default {
       }
 
       if (request.method === "POST" && path === "/api/admin/test-email") {
+        const guard = await requireAdminAuth(request, env);
+        if (guard.response) return guard.response;
         const body = await request.json().catch(function () { return {}; });
         const toEmail = String(body.to || "").trim();
         if (!toEmail || toEmail.indexOf("@") === -1) {
@@ -1090,6 +1607,136 @@ export default {
           return json({ ok: false, error: res.reason }, 502);
         }
         return json({ ok: true, message: toEmail + " 주소로 테스트 메일을 발송했습니다.", id: res.id });
+      }
+
+      // Admin user management (D1 users table) - admin token required on every action.
+      const isAdminUsersList = path === "/api/admin/users";
+      const adminUserMatch = path.match(/^\/api\/admin\/users\/([^/]+)$/i);
+      const adminUserResetMatch = path.match(/^\/api\/admin\/users\/([^/]+)\/reset-password$/i);
+      if (isAdminUsersList || adminUserMatch || adminUserResetMatch) {
+        const guard = await requireAdminAuth(request, env);
+        if (guard.response) return guard.response;
+        const targets = getD1Targets(env).map(function (t) { return t.db; }).filter(Boolean);
+        if (!targets.length) {
+          return json({ ok: false, error: "D1 바인딩(DB_PRIMARY)이 연결되지 않았습니다." }, 500);
+        }
+
+        if (isAdminUsersList && request.method === "GET") {
+          const merged = new Map();
+          for (const db of targets) {
+            await ensureUsersTable(db);
+            const res = await db.prepare('SELECT * FROM "users" LIMIT 500').all();
+            for (const row of (res && res.results ? res.results : [])) {
+              if (!row || !row.id) continue;
+              merged.set(String(row.id), {
+                id: row.id,
+                username: row.username || "",
+                nickname: row.nickname || row.username || "",
+                email: row.email || "",
+                role: row.role === "admin" ? "admin" : "user",
+                status: row.status === "suspended" ? "suspended" : "active",
+                createdAt: row.created_at ? new Date(Number(row.created_at)).toISOString() : new Date().toISOString(),
+                lastLoginAt: row.last_login_at ? new Date(Number(row.last_login_at)).toISOString() : undefined
+              });
+            }
+          }
+          const users = Array.from(merged.values()).sort(function (a, b) {
+            return String(b.createdAt).localeCompare(String(a.createdAt));
+          });
+          return json({ ok: true, users: users });
+        }
+
+        if (adminUserResetMatch && request.method === "POST") {
+          const userId = decodeURIComponent(adminUserResetMatch[1]);
+          const body = await request.json().catch(function () { return {}; });
+          const tempPassword = String(body.tempPassword || "").trim();
+          const targetEmail = String(body.email || "").trim();
+          if (!tempPassword || tempPassword.length < 4) {
+            return json({ ok: false, error: "임시 비밀번호가 필요합니다." }, 400);
+          }
+          const pwHash = await sha256Hex(tempPassword);
+          let matched = false;
+          for (const db of targets) {
+            await ensureUsersTable(db);
+            const res = await db
+              .prepare('UPDATE "users" SET password_hash = ? WHERE id = ?')
+              .bind(pwHash, userId)
+              .run();
+            const changes = res && res.meta ? Number(res.meta.changes || 0) : 0;
+            if (changes > 0) matched = true;
+            if (targetEmail) {
+              await db.prepare('UPDATE "users" SET email = ? WHERE id = ?').bind(targetEmail, userId).run();
+            }
+          }
+          if (!matched) {
+            return json({ ok: false, error: "해당 회원을 찾을 수 없습니다." }, 404);
+          }
+          const mailResult = targetEmail
+            ? await sendTransactionalEmail(
+                env,
+                targetEmail,
+                "[GemBrother] 초기 비밀번호 안내",
+                "<p>GemBrother 관리자에 의해 비밀번호가 초기화되었습니다.</p><p>초기 비밀번호: <strong>" + tempPassword + "</strong></p><p>로그인 후 반드시 비밀번호를 변경해 주세요.</p>",
+                "GemBrother 초기 비밀번호: " + tempPassword
+              )
+            : { sent: false, reason: "수신 이메일이 없습니다." };
+          return json({
+            ok: true,
+            emailSent: Boolean(mailResult.sent),
+            emailWarning: mailResult.sent ? undefined : mailResult.reason,
+            tempPassword: tempPassword,
+            message: mailResult.sent
+              ? targetEmail + " 주소로 초기 비밀번호를 발송했습니다."
+              : "비밀번호를 초기화했습니다. 메일 발송은 실패했습니다: " + (mailResult.reason || "") + " (초기 비밀번호: " + tempPassword + ")"
+          });
+        }
+
+        if (adminUserMatch) {
+          const userId = decodeURIComponent(adminUserMatch[1]);
+          if (request.method === "PATCH") {
+            const body = await request.json().catch(function () { return {}; });
+            const nextStatus = body.status === "suspended" || body.status === "active" ? body.status : null;
+            const nextRole = body.role === "admin" || body.role === "user" ? body.role : null;
+            const nextNickname = typeof body.nickname === "string" && body.nickname.trim() ? body.nickname.trim().slice(0, 20) : null;
+            if (!nextStatus && !nextRole && !nextNickname) {
+              return json({ ok: false, error: "변경할 값(status, role, nickname)이 필요합니다." }, 400);
+            }
+            let changes = 0;
+            for (const db of targets) {
+              await ensureUsersTable(db);
+              if (nextStatus) {
+                const r = await db.prepare('UPDATE "users" SET status = ? WHERE id = ?').bind(nextStatus, userId).run();
+                changes += r && r.meta ? Number(r.meta.changes || 0) : 0;
+              }
+              if (nextRole) {
+                const r = await db.prepare('UPDATE "users" SET role = ? WHERE id = ?').bind(nextRole, userId).run();
+                changes += r && r.meta ? Number(r.meta.changes || 0) : 0;
+              }
+              if (nextNickname) {
+                const r = await db.prepare('UPDATE "users" SET nickname = ? WHERE id = ?').bind(nextNickname, userId).run();
+                changes += r && r.meta ? Number(r.meta.changes || 0) : 0;
+              }
+            }
+            if (!changes) {
+              return json({ ok: false, error: "해당 회원을 찾을 수 없습니다." }, 404);
+            }
+            return json({ ok: true, userId: userId, status: nextStatus || undefined, role: nextRole || undefined, nickname: nextNickname || undefined });
+          }
+          if (request.method === "DELETE") {
+            let changes = 0;
+            for (const db of targets) {
+              await ensureUsersTable(db);
+              const r = await db.prepare('DELETE FROM "users" WHERE id = ?').bind(userId).run();
+              changes += r && r.meta ? Number(r.meta.changes || 0) : 0;
+            }
+            if (!changes) {
+              return json({ ok: false, error: "해당 회원을 찾을 수 없습니다." }, 404);
+            }
+            return json({ ok: true, deletedUserId: userId });
+          }
+        }
+
+        return json({ ok: false, error: "Method not allowed" }, 405);
       }
 
       if ((request.method === "GET" || request.method === "HEAD") && path === "/api/screenshots/file") {
@@ -1134,6 +1781,8 @@ export default {
       }
 
       if (request.method === "POST" && path === "/api/screenshots/upload") {
+        const guard = await requireAdminAuth(request, env);
+        if (guard.response) return guard.response;
         if (!env || !env.ROM_BUCKET) {
           return json({ ok: false, error: "ROM_BUCKET binding is missing." }, 500);
         }
@@ -1211,6 +1860,8 @@ export default {
       }
 
       if (request.method === "POST" && path === "/api/screenshots/migrate") {
+        const guard = await requireAdminAuth(request, env);
+        if (guard.response) return guard.response;
         if (!env || !env.ROM_BUCKET) {
           return json({ ok: false, error: "ROM_BUCKET binding is missing." }, 500);
         }
@@ -1295,6 +1946,8 @@ export default {
 
       const delGameMatch = path.match(/^\/api\/db\/games\/([^/]+)$/i);
       if (request.method === "DELETE" && delGameMatch) {
+        const guard = await requireAdminAuth(request, env);
+        if (guard.response) return guard.response;
         const gameId = decodeURIComponent(delGameMatch[1]);
         const targets = getD1Targets(env).map(function (t) { return t.db; }).filter(Boolean);
         let foundR2Key = "";
@@ -1329,6 +1982,8 @@ export default {
       }
 
       if (request.method === "DELETE" && path === "/api/roms/delete") {
+        const guard = await requireAdminAuth(request, env);
+        if (guard.response) return guard.response;
         const body = await request.json().catch(function () { return {}; });
         const rawKey = url.searchParams.get("key") || (body && body.r2Key) || "";
         const gameId = url.searchParams.get("gameId") || (body && body.gameId) || "";
@@ -1362,6 +2017,8 @@ export default {
       }
 
       if (request.method === "POST" && path === "/api/roms/upload") {
+        const guard = await requireAdminAuth(request, env);
+        if (guard.response) return guard.response;
         if (!env || !env.ROM_BUCKET) {
           return json({ ok: false, error: "ROM_BUCKET binding is missing." }, 500);
         }

@@ -31,6 +31,7 @@ import {
   formatFileSize,
 } from '../utils/romDetector';
 import { saveGameToIndexedDb } from '../utils/clientDatabase';
+import { adminAuthHeaders } from '../utils/apiAuth';
 import { exportSavedGamesBundle, importSavedGamesBundle } from '../utils/hostedArchive';
 
 interface RomUploaderBarProps {
@@ -181,6 +182,7 @@ export function RomUploaderBar({
           formData.append('gameId', gameId);
           const serverRes = await fetch('/api/roms/upload', {
             method: 'POST',
+            headers: adminAuthHeaders(),
             body: formData,
           });
 
@@ -227,9 +229,13 @@ export function RomUploaderBar({
             serverBiosUrl,
           });
 
-          onUploadRomGame(persistedGame, detected.category, shouldAutoPlay);
+          onUploadRomGame(
+            persistedGame,
+            detected.category as Exclude<PlatformCategory, 'favorites'>,
+            shouldAutoPlay
+          );
           lastCreated = persistedGame;
-          lastCategory = detected.category;
+          lastCategory = detected.category as Exclude<PlatformCategory, 'favorites'>;
           savedCount += 1;
         } catch {
           // Ultimate fallback if IndexedDB itself is blocked (e.g. strict private browsing)
@@ -243,9 +249,13 @@ export function RomUploaderBar({
               isPersistedInDb: Boolean(serverRomUrl),
             },
           };
-          onUploadRomGame(fallbackGame, detected.category, shouldAutoPlay);
+          onUploadRomGame(
+            fallbackGame,
+            detected.category as Exclude<PlatformCategory, 'favorites'>,
+            shouldAutoPlay
+          );
           lastCreated = fallbackGame;
-          lastCategory = detected.category;
+          lastCategory = detected.category as Exclude<PlatformCategory, 'favorites'>;
           if (serverRomUrl) savedCount += 1;
         }
       }

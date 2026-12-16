@@ -33,6 +33,7 @@ interface CartridgeCatalogProps {
   onRenameGame?: (gameId: string, newTitle: string, localizedTitles?: LocalizedGameTitles) => void;
   onDeleteGame?: (gameId: string) => void;
   onOpenAuthModal: (mode?: 'login' | 'register') => void;
+  storageDiag?: { r2Count: number; r2Error?: string; dbError?: string };
 }
 
 export type CatalogTab = 'featured' | PlatformCategory;

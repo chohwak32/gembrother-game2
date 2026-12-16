@@ -103,6 +103,9 @@ export interface Translations {
   boardDeleteBtn: string;
   boardErrLoginRequired: string;
   boardErrTitleContentRequired: string;
+  boardErrSaveFailed: string;
+  boardErrStatusFailed: string;
+  boardErrDeleteFailed: string;
   statusCompleted: string;
   statusInProgress: string;
   statusPending: string;
@@ -288,6 +291,9 @@ const TRANSLATIONS: Record<SiteLocale, Translations> = {
     boardDeleteBtn: '삭제',
     boardErrLoginRequired: '게시글 작성은 회원만 가능합니다. 로그인 후 이용해 주세요.',
     boardErrTitleContentRequired: '제목과 내용을 모두 입력해 주세요.',
+    boardErrSaveFailed: '게시글을 서버에 저장하지 못했습니다.',
+    boardErrStatusFailed: '요청 처리 상태를 변경하지 못했습니다.',
+    boardErrDeleteFailed: '게시글을 삭제하지 못했습니다.',
     statusCompleted: '등록 완료',
     statusInProgress: '확인 중',
     statusPending: '요청 대기',
@@ -568,6 +574,9 @@ const TRANSLATIONS: Record<SiteLocale, Translations> = {
     boardDeleteBtn: 'Delete',
     boardErrLoginRequired: 'Only members can create posts. Please log in first.',
     boardErrTitleContentRequired: 'Please enter both a title and content.',
+    boardErrSaveFailed: 'Could not save the post on the server.',
+    boardErrStatusFailed: 'Could not change the request status.',
+    boardErrDeleteFailed: 'Could not delete the post.',
     statusCompleted: 'Completed',
     statusInProgress: 'In Progress',
     statusPending: 'Pending',
@@ -848,6 +857,9 @@ const TRANSLATIONS: Record<SiteLocale, Translations> = {
     boardDeleteBtn: '削除',
     boardErrLoginRequired: '投稿は会員限定です。ログインしてからご利用ください。',
     boardErrTitleContentRequired: 'タイトルと本文の両方を入力してください。',
+    boardErrSaveFailed: '投稿をサーバーに保存できませんでした。',
+    boardErrStatusFailed: 'リクエストの処理状態を変更できませんでした。',
+    boardErrDeleteFailed: '投稿を削除できませんでした。',
     statusCompleted: '登録完了',
     statusInProgress: '確認中',
     statusPending: '受付待ち',
@@ -1128,6 +1140,9 @@ const TRANSLATIONS: Record<SiteLocale, Translations> = {
     boardDeleteBtn: '删除',
     boardErrLoginRequired: '仅限会员发帖，请先登录后再操作。',
     boardErrTitleContentRequired: '请同时填写标题和内容。',
+    boardErrSaveFailed: '无法将帖子保存到服务器。',
+    boardErrStatusFailed: '无法更改请求处理状态。',
+    boardErrDeleteFailed: '无法删除帖子。',
     statusCompleted: '已收录',
     statusInProgress: '处理中',
     statusPending: '待处理',

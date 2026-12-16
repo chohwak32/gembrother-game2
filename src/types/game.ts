@@ -15,6 +15,7 @@ export type PlatformCategory =
 
 export interface LocalRomConfig {
   blobUrl: string;
+  r2Key?: string;
   core: string;
   fileName: string;
   fileSize: number;

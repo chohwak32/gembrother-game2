@@ -1,6 +1,7 @@
 import type { PlatformCategory, RetroGame } from '../types/game';
 import { pickFallbackArt } from '../data/featuredGames';
 import { detectRomSystem } from './romDetector';
+import { adminAuthHeaders, authHeaders } from './apiAuth';
 
 export type NonRomTable =
   | 'users'
@@ -19,7 +20,9 @@ export async function fetchNonRomRows<T = Record<string, unknown>>(
   if (options?.db) params.set('db', options.db);
   if (options?.limit) params.set('limit', String(options.limit));
   const qs = params.toString();
-  const res = await fetch(`/api/d1/${table}${qs ? `?${qs}` : ''}`);
+  const res = await fetch(`/api/d1/${table}${qs ? `?${qs}` : ''}`, {
+    headers: authHeaders(),
+  });
   const data = await res.json();
   if (!res.ok || !data.ok) {
     throw new Error(data.error || `D1 ${table} 조회 실패`);
@@ -35,7 +38,7 @@ export async function saveNonRomRecord(
   const query = db ? `?db=${encodeURIComponent(db)}` : '';
   const res = await fetch(`/api/d1/${table}${query}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: adminAuthHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(record),
   });
   const data = await res.json();
@@ -81,7 +84,11 @@ export async function uploadRomToR2(params: {
   form.append('platform', params.platform);
   form.append('gameId', params.gameId);
   if (params.db) form.append('db', params.db);
-  const res = await fetch('/api/roms/upload', { method: 'POST', body: form });
+  const res = await fetch('/api/roms/upload', {
+    method: 'POST',
+    headers: adminAuthHeaders(),
+    body: form,
+  });
   const data = await res.json();
   if (!res.ok || !data.ok) {
     throw new Error(data.error || 'R2 ROM 업로드 실패');
@@ -288,6 +295,7 @@ export async function removeGameFromIndexedDb(
   try {
     await fetch(`/api/d1/games?${params.toString()}`, {
       method: 'DELETE',
+      headers: adminAuthHeaders(),
     });
   } catch {
     // ignore
@@ -304,6 +312,7 @@ export async function updateThumbnailInIndexedDb(
     if (db) params.set('db', db);
     await fetch(`/api/d1/game_thumbnails?${params.toString()}`, {
       method: 'DELETE',
+      headers: adminAuthHeaders(),
     }).catch(() => {});
     return;
   }
