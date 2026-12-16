@@ -2,6 +2,7 @@ import { Gamepad2, Globe, LogIn, LogOut, ShieldCheck, UserPlus, Users } from 'lu
 import type { UserAccount } from '../types/game';
 import { LOCALE_OPTIONS, useLanguage } from '../contexts/LanguageContext';
 import { VIRAL } from '../utils/viralText';
+import { sectionLinkProps } from '../utils/siteRoutes';
 
 interface TopBarProps {
   isAdmin?: boolean;
@@ -26,7 +27,7 @@ export function TopBar({
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 sm:px-6 py-3">
         {/* Retro Arcade Cartridge / Pixel Logo */}
         <a
-          href="#player"
+          {...sectionLinkProps('player')}
           className="group inline-flex items-center gap-2.5 rounded-xl border-2 border-[#FF9F1C]/50 bg-gradient-to-b from-[#241758] to-[#120A30] px-3 py-1.5 shadow-[0_3px_0_#6B0F3A] hover:border-[#FFE66D] transition-all whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF2E88]"
         >
           <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#FFE66D]/40 bg-[#FF2E88] text-[#FFE66D] shadow-inner group-hover:scale-105 transition-transform">
@@ -47,40 +48,40 @@ export function TopBar({
           className="hidden lg:flex items-center gap-5 text-sm font-medium text-neutral-400"
         >
           <a
-            href="#player"
+            {...sectionLinkProps('player')}
             className="hover:text-white transition-colors whitespace-nowrap shrink-0"
           >
             {t.navPlayer}
           </a>
           {isAdmin && (
             <a
-              href="#upload"
+              {...sectionLinkProps('upload')}
               className="hover:text-white transition-colors whitespace-nowrap shrink-0 text-neutral-200"
             >
               {t.navUpload}
             </a>
           )}
           <a
-            href="#catalog"
+            {...sectionLinkProps('catalog')}
             className="hover:text-white transition-colors whitespace-nowrap shrink-0"
           >
             {t.navCatalog}
           </a>
           <a
-            href="#retro-test"
+            {...sectionLinkProps('retro-test')}
             className="font-semibold text-[#FFD23F] hover:text-white transition-colors whitespace-nowrap shrink-0"
           >
             {viral.navQuiz}
           </a>
           <a
-            href="#boards"
+            {...sectionLinkProps('boards')}
             className="hover:text-white transition-colors whitespace-nowrap shrink-0"
           >
             {t.navBoards}
           </a>
           {isAdmin && (
             <a
-              href="#users-admin"
+              {...sectionLinkProps('users-admin')}
               className="inline-flex items-center gap-1 text-emerald-300 hover:text-emerald-200 transition-colors whitespace-nowrap shrink-0"
             >
               <Users className="h-3.5 w-3.5" aria-hidden="true" />
@@ -88,7 +89,7 @@ export function TopBar({
             </a>
           )}
           <a
-            href="#controls"
+            {...sectionLinkProps('controls')}
             className="hover:text-white transition-colors whitespace-nowrap shrink-0"
           >
             {t.navControls}

@@ -647,6 +647,12 @@ export function RomUploaderBar({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {uploadedGames.map((game) => {
                 const isCurrent = game.id === activeGameId;
+                const displayTitle = resolveLocalizedGameTitle(
+                  game,
+                  locale,
+                  customTitles,
+                  customLocalizedTitles
+                );
                 const effectiveThumb =
                   customThumbnails[game.id] ?? customThumbnails[game.pageUrl] ?? game.thumbnail;
                 const catName =
@@ -666,8 +672,8 @@ export function RomUploaderBar({
                       <div className="h-10 w-12 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-[#0E0826]">
                         <GameArtwork
                           thumbnail={effectiveThumb}
-                          fallbackImage={game.fallbackImage || pickFallbackArt(game.platform, game.title)}
-                          alt={game.title}
+                          fallbackImage={game.fallbackImage || pickFallbackArt(game.platform, displayTitle)}
+                          alt={displayTitle}
                           className="h-full w-full object-cover"
                         />
                       </div>
@@ -700,7 +706,7 @@ export function RomUploaderBar({
                         ) : (
                           <div className="flex items-center gap-1 min-w-0">
                             <p className="truncate text-sm font-semibold text-white">
-                              {resolveLocalizedGameTitle(game, locale, customTitles, customLocalizedTitles)}
+                              {displayTitle}
                             </p>
                             {isAdmin && onRenameGame && (
                               <button
@@ -730,7 +736,7 @@ export function RomUploaderBar({
                         type="button"
                         onClick={() => triggerScreenshotUpload(game)}
                         title="스크린샷 이미지 변경 (DB 저장)"
-                        aria-label={`${game.title} 스크린샷 변경`}
+                        aria-label={`${displayTitle} 스크린샷 변경`}
                         className="rounded-lg border border-white/10 bg-[#0E0826] p-1.5 text-neutral-300 hover:border-white/25 hover:text-white transition-colors cursor-pointer"
                       >
                         <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -740,7 +746,7 @@ export function RomUploaderBar({
                           type="button"
                           onClick={() => onUpdateGameThumbnail(game.id, undefined)}
                           title="스크린샷 초기화"
-                          aria-label={`${game.title} 스크린샷 초기화`}
+                          aria-label={`${displayTitle} 스크린샷 초기화`}
                           className="rounded-lg border border-white/10 bg-[#0E0826] p-1.5 text-neutral-400 hover:text-white transition-colors cursor-pointer"
                         >
                           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -758,7 +764,7 @@ export function RomUploaderBar({
                         type="button"
                         onClick={() => onRemoveUploadedGame(game.id)}
                         title="데이터베이스에서 삭제"
-                        aria-label={`${game.title} 데이터베이스에서 삭제`}
+                        aria-label={`${displayTitle} 데이터베이스에서 삭제`}
                         className="rounded-lg border border-white/10 bg-[#0E0826] p-1.5 text-neutral-400 hover:text-white transition-colors cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />

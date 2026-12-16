@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+
+# API endpoints return JSON, not pages.
+Disallow: /api/
+
+Sitemap: https://gembrother.com.de/sitemap.xml

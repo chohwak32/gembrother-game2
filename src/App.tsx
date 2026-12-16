@@ -15,8 +15,19 @@ import { MarqueeTicker } from './components/MarqueeTicker';
 import { RetroQuiz } from './components/RetroQuiz';
 import { FloatingShare } from './components/FloatingShare';
 import { ShareButtons } from './components/ShareButtons';
+import { LegalPageView } from './components/LegalPageView';
 import { VIRAL } from './utils/viralText';
 import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
+import { applyPageMeta } from './utils/pageMeta';
+import {
+  isStaticDocPage,
+  navigateToPath,
+  pageFromLocation,
+  pageLinkProps,
+  sectionLinkProps,
+  type SitePage,
+} from './utils/siteRoutes';
+import { CONTACT_EMAIL } from './data/legalPages';
 import { FEATURED_GAMES } from './data/featuredGames';
 import type { LocalizedGameTitles, PlatformCategory, RetroGame, UserAccount } from './types/game';
 import { resolveLocalizedGameTitle } from './types/game';
@@ -105,20 +116,63 @@ function LocalizedFooter() {
         <ShareButtons className="mt-5 justify-center" />
       </div>
       <div className="border-t border-white/10 px-6 py-6">
-        <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-400">
-          <p>{t.footerSummary}</p>
-          <div className="flex items-center gap-6">
-            <a href="#boards" className="hover:text-white transition-colors">
-              {t.footerBoardsLink}
+        <div className="mx-auto max-w-6xl flex flex-col items-center gap-4 text-xs text-neutral-400">
+          <nav
+            aria-label={t.siteInfoNavLabel}
+            className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2"
+          >
+            <a {...sectionLinkProps('')} className="hover:text-white transition-colors">
+              {t.footerHomeLink}
             </a>
-            <a href="#player" className="hover:text-white transition-colors">
-              {t.footerTopLink}
+            <a {...pageLinkProps('about')} className="hover:text-white transition-colors">
+              {t.footerAboutLink}
             </a>
+            <a {...pageLinkProps('guide')} className="hover:text-white transition-colors">
+              {t.footerGuideLink}
+            </a>
+            <a {...pageLinkProps('privacy')} className="hover:text-white transition-colors">
+              {t.footerPrivacyLink}
+            </a>
+            <a {...pageLinkProps('terms')} className="hover:text-white transition-colors">
+              {t.footerTermsLink}
+            </a>
+            <a {...pageLinkProps('contact')} className="hover:text-white transition-colors">
+              {t.footerContactLink}
+            </a>
+          </nav>
+          <div className="flex w-full flex-col items-center justify-between gap-3 sm:flex-row">
+            <p className="text-center sm:text-left">{t.footerSummary}</p>
+            <div className="flex items-center gap-6">
+              <a {...sectionLinkProps('boards')} className="hover:text-white transition-colors">
+                {t.footerBoardsLink}
+              </a>
+              <a {...sectionLinkProps('player')} className="hover:text-white transition-colors">
+                {t.footerTopLink}
+              </a>
+            </div>
           </div>
+          <p className="text-[11px] text-neutral-500">
+            {t.contactEmailLabel}:{' '}
+            <a
+              href={`mailto:${CONTACT_EMAIL}`}
+              className="text-emerald-300/90 underline decoration-emerald-400/30 underline-offset-2 hover:text-emerald-200"
+            >
+              {CONTACT_EMAIL}
+            </a>
+          </p>
         </div>
       </div>
     </footer>
   );
+}
+
+/** Keeps <title>, meta description, canonical and Open Graph tags in step with the route. */
+function RouteMetadata({ page }: { page: SitePage }) {
+  const { locale } = useLanguage();
+  useEffect(() => {
+    applyPageMeta(page, locale);
+  }, [page, locale]);
+  return null;
 }
 
 export default function App() {
@@ -948,27 +1002,29 @@ export default function App() {
     });
   };
 
-  const [activePage, setActivePage] = useState<'home' | 'forgot-password' | 'change-password'>(() =>
-    window.location.hash === '#change-password' ? 'change-password' : window.location.hash === '#forgot-password' ? 'forgot-password' : 'home'
-  );
+  // Routes live in the URL path (/about, /privacy, ...) so every page is directly linkable.
+  const [activePage, setActivePage] = useState<SitePage>(() => pageFromLocation());
 
   useEffect(() => {
-    const onHashChange = () => {
-      setActivePage(window.location.hash === '#change-password' ? 'change-password' : window.location.hash === '#forgot-password' ? 'forgot-password' : 'home');
+    const syncFromLocation = () => setActivePage(pageFromLocation());
+    window.addEventListener('popstate', syncFromLocation);
+    window.addEventListener('hashchange', syncFromLocation);
+    return () => {
+      window.removeEventListener('popstate', syncFromLocation);
+      window.removeEventListener('hashchange', syncFromLocation);
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
   const navigateToForgotPassword = () => {
-    window.location.hash = 'forgot-password';
+    window.history.pushState(null, '', '/#forgot-password');
     setActivePage('forgot-password');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const navigateToHome = () => {
-    window.history.replaceState(null, '', window.location.pathname);
+    window.history.pushState(null, '', '/');
     setActivePage('home');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const isMember = Boolean(currentUser || isAdmin);
@@ -981,6 +1037,7 @@ export default function App() {
   return (
     <LanguageProvider>
     <div className="gb-crt-page min-h-screen flex flex-col bg-transparent text-[#FFF4D6]">
+      <RouteMetadata page={activePage} />
       <TopBar
         isAdmin={isAdmin}
         currentUser={currentUser}
@@ -993,7 +1050,9 @@ export default function App() {
       />
 
       <main className="flex-1">
-        {activePage === 'change-password' ? (
+        {isStaticDocPage(activePage) ? (
+          <LegalPageView page={activePage} />
+        ) : activePage === 'change-password' ? (
           <ChangePasswordPage
             currentUser={currentUser}
             onBackToHome={() => {

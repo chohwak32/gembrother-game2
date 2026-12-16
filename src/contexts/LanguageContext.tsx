@@ -83,6 +83,12 @@ export interface Translations {
   boardsDesc: string;
   boardRequestTab: string;
   boardFreeTab: string;
+  boardNoticeTab: string;
+  boardNewNoticeTitle: string;
+  boardNoticeTitlePlaceholder: string;
+  boardNoticeBodyPlaceholder: string;
+  boardNoticeReadOnlyNotice: string;
+  boardErrNoticeAdminOnly: string;
   boardGuestReadOnlyNotice: string;
   boardLoginOrRegisterBtn: string;
   boardNewRequestTitle: string;
@@ -207,6 +213,17 @@ export interface Translations {
   footerSummary: string;
   footerBoardsLink: string;
   footerTopLink: string;
+  footerHomeLink: string;
+  footerAboutLink: string;
+  footerPrivacyLink: string;
+  footerTermsLink: string;
+  footerContactLink: string;
+  footerGuideLink: string;
+  siteInfoNavLabel: string;
+  contactEmailLabel: string;
+  backToHome: string;
+  lastUpdatedLabel: string;
+  otherPagesLabel: string;
 }
 
 const TRANSLATIONS: Record<SiteLocale, Translations> = {
@@ -266,16 +283,23 @@ const TRANSLATIONS: Record<SiteLocale, Translations> = {
     boardsEyebrow: 'Community Boards',
     boardsHeading: '게임 요청 게시판 & 자유게시판',
     boardsDesc:
-      '원하는 레트로 게임을 요청하거나 자유롭게 공략·잡담 글을 남겨보세요. DB에 저장되어 모든 기기에서 함께 볼 수 있습니다.',
+      '운영 공지사항을 확인하고, 원하는 레트로 게임을 요청하거나 자유롭게 공략·잡담 글을 남겨보세요. 요청·자유게시판은 비회원도 닉네임만 입력하면 글을 쓸 수 있으며, 모든 글은 DB에 저장되어 어느 기기에서나 볼 수 있습니다.',
     boardRequestTab: '게임 요청 게시판',
     boardFreeTab: '자유게시판',
+    boardNoticeTab: '공지사항',
+    boardNewNoticeTitle: '공지사항 작성 (관리자)',
+    boardNoticeTitlePlaceholder: '공지 제목을 입력하세요',
+    boardNoticeBodyPlaceholder: '사이트 운영, 점검, 업데이트 등 공지 내용을 적어주세요.',
+    boardNoticeReadOnlyNotice:
+      '공지사항은 운영자(관리자)만 작성할 수 있습니다. 사이트 운영 소식과 점검 안내를 확인해 주세요.',
+    boardErrNoticeAdminOnly: '공지사항 작성 권한이 없습니다.',
     boardGuestReadOnlyNotice:
-      '게시판 글쓰기는 회원 전용입니다. 비회원은 게시글 열람만 가능하며, 로그인 후 게임 요청 및 자유게시판 글을 작성할 수 있습니다.',
+      '비회원도 닉네임만 입력하면 게임 요청 게시판과 자유게시판에 글을 쓸 수 있습니다. 로그인하면 계정 닉네임으로 표시됩니다.',
     boardLoginOrRegisterBtn: '회원 로그인 / 가입',
     boardNewRequestTitle: '새 게임 요청 작성',
     boardNewFreeTitle: '자유게시판 새 글 작성',
     boardAuthorLabel: '작성자:',
-    boardGuestWritingLabel: '비회원 열람 모드 ·',
+    boardGuestWritingLabel: '비회원 작성 ·',
     boardGuestNickPlaceholder: '작성자 닉네임 (기본: 비회원)',
     boardPlatformSelectLabel: '요청 기종 선택',
     boardRequestTitlePlaceholder: '요청할 게임 제목 (예: 슈퍼 마리오 월드 한글판)',
@@ -491,6 +515,17 @@ const TRANSLATIONS: Record<SiteLocale, Translations> = {
       'gembrother (https://gembrother.com.de/) · 레트로 게임 가이드, 브라우저 플레이 및 커뮤니티',
     footerBoardsLink: '요청·자유게시판',
     footerTopLink: '상단으로 이동',
+    footerHomeLink: '홈',
+    footerAboutLink: '사이트 소개',
+    footerPrivacyLink: '개인정보처리방침',
+    footerTermsLink: '이용약관',
+    footerContactLink: '문의',
+    footerGuideLink: '레트로 게임 가이드',
+    siteInfoNavLabel: '사이트 안내 및 정책',
+    contactEmailLabel: '문의 이메일',
+    backToHome: '홈으로 돌아가기',
+    lastUpdatedLabel: '최종 수정일',
+    otherPagesLabel: '다른 안내 페이지',
   },
 
   en: {
@@ -549,16 +584,23 @@ const TRANSLATIONS: Record<SiteLocale, Translations> = {
     boardsEyebrow: 'Community Boards',
     boardsHeading: 'Game Requests & Free Board',
     boardsDesc:
-      'Request retro games or share tips and chat with the community. Posts are stored in the database across devices.',
+      'Read operator notices, request retro games or chat with the community. Guests can post on the request and free boards with just a nickname; every post is stored in the database and visible on any device.',
     boardRequestTab: 'Game Requests',
     boardFreeTab: 'Free Board',
+    boardNoticeTab: 'Notices',
+    boardNewNoticeTitle: 'New Notice (Admin)',
+    boardNoticeTitlePlaceholder: 'Enter the notice title',
+    boardNoticeBodyPlaceholder: 'Site operation, maintenance or update notices.',
+    boardNoticeReadOnlyNotice:
+      'Notices are written only by the operator (admin). Site news and maintenance notices appear here.',
+    boardErrNoticeAdminOnly: 'Only the operator can post notices.',
     boardGuestReadOnlyNotice:
-      'Posting is for members only. Guests can read posts, and members can submit game requests and free board posts after signing in.',
+      'Guests can post on the request and free boards with just a nickname. Sign in to post under your account nickname.',
     boardLoginOrRegisterBtn: 'Login / Sign Up',
     boardNewRequestTitle: 'New Game Request',
     boardNewFreeTitle: 'New Free Board Post',
     boardAuthorLabel: 'Author:',
-    boardGuestWritingLabel: 'Guest read-only mode ·',
+    boardGuestWritingLabel: 'Posting as guest ·',
     boardGuestNickPlaceholder: 'Nickname (default: Guest)',
     boardPlatformSelectLabel: 'Select platform',
     boardRequestTitlePlaceholder: 'Requested game title (e.g., Super Mario World)',
@@ -774,6 +816,17 @@ const TRANSLATIONS: Record<SiteLocale, Translations> = {
       'gembrother (https://gembrother.com.de/) · Retro Game Guides, Browser Play & Community',
     footerBoardsLink: 'Requests & Board',
     footerTopLink: 'Back to Top',
+    footerHomeLink: 'Home',
+    footerAboutLink: 'About',
+    footerPrivacyLink: 'Privacy Policy',
+    footerTermsLink: 'Terms of Use',
+    footerContactLink: 'Contact',
+    footerGuideLink: 'Retro Game Guide',
+    siteInfoNavLabel: 'Site information and policies',
+    contactEmailLabel: 'Contact email',
+    backToHome: 'Back to home',
+    lastUpdatedLabel: 'Last updated',
+    otherPagesLabel: 'Other pages',
   },
 
   ja: {
@@ -832,16 +885,23 @@ const TRANSLATIONS: Record<SiteLocale, Translations> = {
     boardsEyebrow: 'Community Boards',
     boardsHeading: 'ゲームリクエスト掲示板＆自由掲示板',
     boardsDesc:
-      'リクエストしたいレトロゲームや攻略・雑談を投稿できます。データベースに保存され各端末から確認できます。',
+      '運営からのお知らせを確認し、リクエストしたいレトロゲームや攻略・雑談を投稿できます。リクエスト・自由掲示板はゲストもニックネームだけで投稿でき、内容はデータベースに保存され各端末から確認できます。',
     boardRequestTab: 'ゲームリクエスト',
     boardFreeTab: '自由掲示板',
+    boardNoticeTab: 'お知らせ',
+    boardNewNoticeTitle: 'お知らせ作成（管理者）',
+    boardNoticeTitlePlaceholder: 'お知らせのタイトルを入力',
+    boardNoticeBodyPlaceholder: 'サイト運営・メンテナンス・更新などのお知らせ内容をご記入ください。',
+    boardNoticeReadOnlyNotice:
+      'お知らせは運営者（管理者）のみ作成できます。サイトの運営情報やメンテナンス案内をご確認ください。',
+    boardErrNoticeAdminOnly: 'お知らせを作成する権限がありません。',
     boardGuestReadOnlyNotice:
-      '掲示板への投稿は会員限定です。ゲストは閲覧のみで、ログイン後にリクエストや投稿が可能です。',
+      'ゲストもニックネームを入力すればリクエスト掲示板と自由掲示板に投稿できます。ログインするとアカウントのニックネームで表示されます。',
     boardLoginOrRegisterBtn: 'ログイン / 会員登録',
     boardNewRequestTitle: '新規ゲームリクエスト作成',
     boardNewFreeTitle: '自由掲示板 新規投稿',
     boardAuthorLabel: '投稿者：',
-    boardGuestWritingLabel: 'ゲスト閲覧モード ·',
+    boardGuestWritingLabel: 'ゲスト投稿 ·',
     boardGuestNickPlaceholder: 'ニックネーム（既定：ゲスト）',
     boardPlatformSelectLabel: '機種を選択',
     boardRequestTitlePlaceholder: 'リクエストするゲーム名（例：スーパーマリオワールド）',
@@ -1057,6 +1117,17 @@ const TRANSLATIONS: Record<SiteLocale, Translations> = {
       'gembrother (https://gembrother.com.de/) · レトロゲームガイド・ブラウザプレイ＆コミュニティ',
     footerBoardsLink: 'リクエスト・掲示板',
     footerTopLink: 'ページ上部へ',
+    footerHomeLink: 'ホーム',
+    footerAboutLink: 'サイト紹介',
+    footerPrivacyLink: 'プライバシーポリシー',
+    footerTermsLink: '利用規約',
+    footerContactLink: 'お問い合わせ',
+    footerGuideLink: 'レトロゲームガイド',
+    siteInfoNavLabel: 'サイト案内とポリシー',
+    contactEmailLabel: 'お問い合わせメール',
+    backToHome: 'ホームに戻る',
+    lastUpdatedLabel: '最終更新日',
+    otherPagesLabel: 'その他のご案内',
   },
 
   zh: {
@@ -1115,16 +1186,23 @@ const TRANSLATIONS: Record<SiteLocale, Translations> = {
     boardsEyebrow: 'Community Boards',
     boardsHeading: '游戏请求讨论区与自由讨论区',
     boardsDesc:
-      '提交想玩的复古游戏请求或分享攻略心得，内容将保存至数据库以便跨设备查看。',
+      '查看运营公告，提交想玩的复古游戏请求或分享攻略心得。请求区与自由讨论区访客填写昵称即可发帖，内容将保存至数据库，任何设备都能查看。',
     boardRequestTab: '游戏请求区',
     boardFreeTab: '自由讨论区',
+    boardNoticeTab: '公告',
+    boardNewNoticeTitle: '发布公告（管理员）',
+    boardNoticeTitlePlaceholder: '请输入公告标题',
+    boardNoticeBodyPlaceholder: '请填写站点运营、维护或更新等公告内容。',
+    boardNoticeReadOnlyNotice:
+      '公告仅由运营者（管理员）发布。请查看站点运营消息与维护通知。',
+    boardErrNoticeAdminOnly: '没有发布公告的权限。',
     boardGuestReadOnlyNotice:
-      '发帖功能仅限会员使用。访客仅可浏览帖子，登录后即可提交游戏请求和自由讨论帖。',
+      '访客只需填写昵称即可在游戏请求区与自由讨论区发帖。登录后将显示账号昵称。',
     boardLoginOrRegisterBtn: '登录 / 注册',
     boardNewRequestTitle: '新建游戏请求',
     boardNewFreeTitle: '发布自由讨论帖',
     boardAuthorLabel: '作者：',
-    boardGuestWritingLabel: '访客只读模式 ·',
+    boardGuestWritingLabel: '访客发帖 ·',
     boardGuestNickPlaceholder: '昵称（默认：访客）',
     boardPlatformSelectLabel: '选择主机平台',
     boardRequestTitlePlaceholder: '请求的游戏名称（例如：超级马里奥世界）',
@@ -1340,6 +1418,17 @@ const TRANSLATIONS: Record<SiteLocale, Translations> = {
       'gembrother (https://gembrother.com.de/) · 复古游戏指南、浏览器游玩与社区',
     footerBoardsLink: '请求与讨论区',
     footerTopLink: '返回顶部',
+    footerHomeLink: '首页',
+    footerAboutLink: '关于本站',
+    footerPrivacyLink: '隐私政策',
+    footerTermsLink: '使用条款',
+    footerContactLink: '联系我们',
+    footerGuideLink: '复古游戏指南',
+    siteInfoNavLabel: '站点说明与政策',
+    contactEmailLabel: '联系邮箱',
+    backToHome: '返回首页',
+    lastUpdatedLabel: '最后更新',
+    otherPagesLabel: '其他说明页面',
   },
 };
 

@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   Clock,
   Gamepad2,
+  Megaphone,
   MessageCircle,
   PlusCircle,
   Sparkles,
@@ -67,7 +68,6 @@ export function CommunityBoardsSection({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const { locale, t } = useLanguage();
-  const isMember = Boolean(currentUser || isAdmin);
   const effectiveAuthor =
     currentUser?.nickname || (isAdmin ? t.defaultAdminName : guestNickname.trim() || t.defaultGuestName);
 
@@ -110,9 +110,9 @@ export function CommunityBoardsSection({
   const handleCreatePost = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-    if (!isMember) {
-      setErrorMsg(t.boardErrLoginRequired);
-      onOpenAuthModal('login');
+    // 요청·자유게시판은 비회원도 닉네임만 입력하면 작성할 수 있고, 공지사항은 관리자만 작성한다.
+    if (activeBoard === 'notice' && !isAdmin) {
+      setErrorMsg(t.boardErrNoticeAdminOnly);
       return;
     }
     const cleanTitle = title.trim();
@@ -269,7 +269,19 @@ export function CommunityBoardsSection({
             </p>
           </div>
 
-          <div className="inline-flex rounded-xl border border-white/12 bg-[#141822] p-1 self-start">
+          <div className="inline-flex flex-wrap rounded-xl border border-white/12 bg-[#141822] p-1 self-start">
+            <button
+              type="button"
+              onClick={() => setActiveBoard('notice')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                activeBoard === 'notice'
+                  ? 'bg-[#FF2E88] text-white'
+                  : 'text-neutral-300 hover:text-white'
+              }`}
+            >
+              <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t.boardNoticeTab}</span>
+            </button>
             <button
               type="button"
               onClick={() => setActiveBoard('request')}
@@ -297,11 +309,11 @@ export function CommunityBoardsSection({
           </div>
         </div>
 
-        {/* 글쓰기 폼 (회원 전용) */}
-        {!isMember ? (
+        {/* 글쓰기 폼: 요청·자유게시판은 비회원도 작성, 공지사항은 관리자 전용 */}
+        {activeBoard === 'notice' && !isAdmin ? (
           <div className="rounded-2xl border border-amber-400/25 bg-[#170E3B] p-5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="text-xs text-neutral-300">
-              {t.boardGuestReadOnlyNotice}
+              {t.boardNoticeReadOnlyNotice}
             </div>
             <button
               type="button"
@@ -319,7 +331,11 @@ export function CommunityBoardsSection({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-white">
               <PlusCircle className="h-4 w-4 text-[#FF2E88]" aria-hidden="true" />
-              {activeBoard === 'request' ? t.boardNewRequestTitle : t.boardNewFreeTitle}
+              {activeBoard === 'request'
+                ? t.boardNewRequestTitle
+                : activeBoard === 'notice'
+                  ? t.boardNewNoticeTitle
+                  : t.boardNewFreeTitle}
             </span>
 
             {currentUser ? (
@@ -327,15 +343,20 @@ export function CommunityBoardsSection({
                 {t.boardAuthorLabel} <strong>{currentUser.nickname}</strong> (@{currentUser.username})
               </span>
             ) : (
-              <div className="flex items-center gap-2 text-xs text-neutral-400">
-                <span>{t.boardGuestWritingLabel}</span>
-                <button
-                  type="button"
-                  onClick={() => onOpenAuthModal('login')}
-                  className="text-white underline hover:text-[#FF2E88] cursor-pointer"
-                >
-                  {t.boardLoginOrRegisterBtn}
-                </button>
+              <div className="flex flex-col items-end gap-0.5 text-xs text-neutral-400">
+                <div className="flex items-center gap-2">
+                  <span>{t.boardGuestWritingLabel}</span>
+                  <button
+                    type="button"
+                    onClick={() => onOpenAuthModal('login')}
+                    className="text-white underline hover:text-[#FF2E88] cursor-pointer"
+                  >
+                    {t.boardLoginOrRegisterBtn}
+                  </button>
+                </div>
+                <span className="max-w-md text-right text-[11px] text-neutral-500">
+                  {t.boardGuestReadOnlyNotice}
+                </span>
               </div>
             )}
           </div>
@@ -376,7 +397,9 @@ export function CommunityBoardsSection({
               placeholder={
                 activeBoard === 'request'
                   ? t.boardRequestTitlePlaceholder
-                  : t.boardFreeTitlePlaceholder
+                  : activeBoard === 'notice'
+                    ? t.boardNoticeTitlePlaceholder
+                    : t.boardFreeTitlePlaceholder
               }
               maxLength={120}
               className={`${
@@ -398,7 +421,9 @@ export function CommunityBoardsSection({
             placeholder={
               activeBoard === 'request'
                 ? t.boardRequestBodyPlaceholder
-                : t.boardFreeBodyPlaceholder
+                : activeBoard === 'notice'
+                  ? t.boardNoticeBodyPlaceholder
+                  : t.boardFreeBodyPlaceholder
             }
             maxLength={2000}
             className="w-full rounded-xl border border-white/12 bg-[#0B0620] px-3.5 py-2.5 text-xs text-white focus:border-[#FF2E88] focus:outline-none"
@@ -443,10 +468,20 @@ export function CommunityBoardsSection({
               return (
                 <article
                   key={post.id}
-                  className="rounded-2xl border border-white/10 bg-[#170E3B] p-4 sm:p-5"
+                  className={`rounded-2xl border p-4 sm:p-5 ${
+                    activeBoard === 'notice'
+                      ? 'border-amber-400/35 bg-[#1B1330]'
+                      : 'border-white/10 bg-[#170E3B]'
+                  }`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
                     <div className="flex flex-wrap items-center gap-2">
+                      {activeBoard === 'notice' && (
+                        <span className="inline-flex items-center gap-1 rounded-md border border-amber-400/40 bg-amber-400/15 px-2 py-0.5 text-[11px] font-semibold text-amber-200">
+                          <Megaphone className="h-3 w-3" aria-hidden="true" />
+                          {t.boardNoticeTab}
+                        </span>
+                      )}
                       {post.platform && (
                         <span className="rounded-md border border-white/12 bg-white/5 px-2 py-0.5 text-[11px] font-medium text-neutral-200">
                           {post.platform}

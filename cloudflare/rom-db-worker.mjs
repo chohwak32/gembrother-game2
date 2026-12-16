@@ -26,6 +26,18 @@ const NON_ROM_TABLES = new Set([
 
 const BOARD_REQUEST_STATUSES = ["pending", "in_progress", "completed"];
 
+// request / free: anyone may read and post (guests with a nickname).
+// notice: official announcements, written and deleted by the admin only, readable by all.
+const BOARD_NAMES = ["request", "free", "notice"];
+const BOARD_NOTICE = "notice";
+const BOARD_TITLE_MAX = 120;
+const BOARD_CONTENT_MAX = 2000;
+
+function normalizeBoardName(value) {
+  const name = String(value || "").toLowerCase().trim();
+  return BOARD_NAMES.indexOf(name) >= 0 ? name : "";
+}
+
 function json(data, status) {
   return new Response(JSON.stringify(data, null, 2), {
     status: status || 200,
@@ -931,6 +943,7 @@ export default {
 
       if (boardMatch) {
         const board = boardMatch[1];
+        const boardName = normalizeBoardName(board);
         const db = pickDb(env, url.searchParams.get("db"));
         if (!db) return json({ ok: false, error: "D1 바인딩이 연결되지 않았습니다." }, 500);
 
@@ -955,9 +968,8 @@ export default {
         }
 
         if (request.method === "POST") {
-          const auth = await readAuth(request, env);
-          if (!auth) {
-            return json({ ok: false, error: "게시글 작성은 로그인한 회원만 가능합니다." }, 401);
+          if (!boardName) {
+            return json({ ok: false, error: "지원하지 않는 게시판입니다." }, 400);
           }
           const body = await request.json().catch(function () { return {}; });
           const title = String(body.title || "").trim();
@@ -965,11 +977,24 @@ export default {
           if (!title || !content) {
             return json({ ok: false, error: "제목과 내용을 모두 입력해 주세요." }, 400);
           }
+          if (title.length > BOARD_TITLE_MAX) {
+            return json({ ok: false, error: "제목은 " + BOARD_TITLE_MAX + "자 이내로 입력해 주세요." }, 400);
+          }
+          if (content.length > BOARD_CONTENT_MAX) {
+            return json({ ok: false, error: "내용은 " + BOARD_CONTENT_MAX + "자 이내로 입력해 주세요." }, 400);
+          }
+          // Guests may post on the request and free boards; notices stay admin-only.
+          // A stale/expired token must not block a guest post, so treat it as anonymous.
+          const auth = await readAuth(request, env).catch(function () { return null; });
+          if (boardName === BOARD_NOTICE && !(auth && isAdminAuth(auth))) {
+            return json({ ok: false, error: "공지사항은 관리자만 작성할 수 있습니다." }, 403);
+          }
           const cols = await ensureBoardPostsTable(db);
-          const authorId = String(auth.sub || "");
-          const authorNickname =
-            String(body.authorNickname || auth.nick || auth.username || "").trim().slice(0, 40) ||
-            (isAdminAuth(auth) ? "관리자" : "회원");
+          const authorId = auth ? String(auth.sub || "") : "";
+          const authorNickname = auth
+            ? String(body.authorNickname || auth.nick || auth.username || "").trim().slice(0, 40) ||
+              (isAdminAuth(auth) ? "관리자" : "회원")
+            : String(body.authorNickname || "").trim().slice(0, 40) || "비회원";
           const now = Date.now();
           const id = "post-" + now + "-" + Math.random().toString(36).slice(2, 7);
           const insertCols = [];
@@ -982,14 +1007,14 @@ export default {
           };
           push("id", id);
           // 과거 스키마(board) 와 운영 스키마(board_type) 컬럼이 둘 다 있으면 양쪽에 같은 값을 넣는다.
-          push("board_type", board);
-          push("board", board);
+          push("board_type", boardName);
+          push("board", boardName);
           push("author_nickname", authorNickname);
           push("author_id", authorId);
           push("user_id", authorId);
           push("title", title);
           push("content", content);
-          push("platform", board === "request" ? String(body.platform || "").trim().slice(0, 60) || null : null);
+          push("platform", boardName === "request" ? String(body.platform || "").trim().slice(0, 60) || null : null);
           push("request_status", "pending");
           push("created_at", now);
           push("updated_at", now);
@@ -1013,13 +1038,13 @@ export default {
           }
           const saved = await db.prepare('SELECT * FROM "board_posts" WHERE id = ? LIMIT 1').bind(id).first();
           const post = saved
-            ? mapBoardPostRow(saved, board)
+            ? mapBoardPostRow(saved, boardName)
             : {
                 id: id,
-                boardType: board,
+                boardType: boardName,
                 title: title,
                 content: content,
-                platform: board === "request" ? String(body.platform || "") : undefined,
+                platform: boardName === "request" ? String(body.platform || "") : undefined,
                 requestStatus: "pending",
                 authorId: authorId || undefined,
                 authorNickname: authorNickname,
@@ -1067,6 +1092,9 @@ export default {
           return json({ ok: false, error: "로그인이 필요합니다." }, 401);
         }
         const board = boardPostMatch[1];
+        if (normalizeBoardName(board) === BOARD_NOTICE && !isAdminAuth(auth)) {
+          return json({ ok: false, error: "공지사항은 관리자만 삭제할 수 있습니다." }, 403);
+        }
         const postId = decodeURIComponent(boardPostMatch[2]);
         const db = pickDb(env, url.searchParams.get("db"));
         if (!db) return json({ ok: false, error: "D1 바인딩이 연결되지 않았습니다." }, 500);

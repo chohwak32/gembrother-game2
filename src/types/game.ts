@@ -1,3 +1,5 @@
+import { formatGameDisplayTitle } from '../utils/displayTitle';
+
 export type PlatformCategory =
   | 'popular'
   | 'arcade'
@@ -211,6 +213,10 @@ export function resolveLocalizedGameTitle(
     }
   }
 
+  // Stored titles can still be raw ROM file names; only the shown title is cleaned,
+  // so id / pageUrl / r2Key lookups above keep working unchanged.
+  baseTitle = formatGameDisplayTitle(baseTitle) || baseTitle;
+
   for (const item of AUTO_TITLE_DICTIONARY) {
     if (item.patterns.some((rx) => rx.test(baseTitle) || rx.test(game.title))) {
       return item.titles[locale];
@@ -256,7 +262,7 @@ export interface UserAccount {
   lastLoginAt?: string;
 }
 
-export type BoardType = 'request' | 'free';
+export type BoardType = 'request' | 'free' | 'notice';
 export type RequestStatus = 'pending' | 'in_progress' | 'completed';
 
 export interface BoardPost {
