@@ -148,6 +148,35 @@ export function UserManagementPanel({ isAdmin }: UserManagementPanelProps) {
     }
   };
 
+  const mergeUserLists = (primaryList: UserAccount[], secondaryList: UserAccount[]): UserAccount[] => {
+    const map = new Map<string, UserAccount>();
+    for (const u of [...primaryList, ...secondaryList]) {
+      if (!u) continue;
+      const key = (u.username || u.email || u.id || '').trim().toLowerCase();
+      if (!key) continue;
+      const existing = map.get(key);
+      if (!existing) {
+        map.set(key, u);
+      } else {
+        map.set(key, {
+          ...existing,
+          ...u,
+          id: existing.id || u.id,
+          username: existing.username || u.username,
+          nickname: u.nickname || existing.nickname,
+          email: u.email || existing.email,
+          role: existing.role === 'admin' || u.role === 'admin' ? 'admin' : u.role || existing.role,
+          status: existing.status === 'suspended' || u.status === 'suspended' ? 'suspended' : u.status || existing.status,
+          createdAt: existing.createdAt || u.createdAt,
+          lastLoginAt: u.lastLoginAt || existing.lastLoginAt,
+        });
+      }
+    }
+    return Array.from(map.values()).sort((a, b) =>
+      String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
+    );
+  };
+
   const loadUsers = async () => {
     if (!isAdmin) return;
     setIsLoading(true);
@@ -155,15 +184,44 @@ export function UserManagementPanel({ isAdmin }: UserManagementPanelProps) {
     setUsers(fallback);
 
     try {
-      const res = await fetch('/api/admin/users', { headers: adminAuthHeaders() });
-      if (res.ok) {
-        const data = await res.json();
+      const headers = adminAuthHeaders();
+      const [adminRes, d1Res] = await Promise.allSettled([
+        fetch('/api/admin/users', { headers }),
+        fetch('/api/db/data?table=users&allDbs=1&limit=1000', { headers }),
+      ]);
+
+      let merged: UserAccount[] = [...fallback];
+
+      if (adminRes.status === 'fulfilled' && adminRes.value.ok) {
+        const data = await adminRes.value.json().catch(() => ({}));
         if (Array.isArray(data.users)) {
-          setUsers(data.users);
+          merged = mergeUserLists(data.users, merged);
         }
       }
+
+      if (d1Res.status === 'fulfilled' && d1Res.value.ok) {
+        const d1Data = await d1Res.value.json().catch(() => ({}));
+        const rows = Array.isArray(d1Data.rows) ? d1Data.rows : Array.isArray(d1Data.users) ? d1Data.users : [];
+        const mappedFromD1: UserAccount[] = rows.map((row: Record<string, unknown>) => ({
+          id: String(row.id || row.username || Math.random().toString(36).slice(2)),
+          username: String(row.username || ''),
+          nickname: String(row.nickname || row.username || ''),
+          email: String(row.email || ''),
+          role: row.role === 'admin' ? 'admin' : 'user',
+          status: row.status === 'suspended' ? 'suspended' : 'active',
+          createdAt: row.created_at
+            ? new Date(Number(row.created_at) || String(row.created_at)).toISOString()
+            : new Date().toISOString(),
+          lastLoginAt: row.last_login_at
+            ? new Date(Number(row.last_login_at) || String(row.last_login_at)).toISOString()
+            : undefined,
+        }));
+        merged = mergeUserLists(merged, mappedFromD1);
+      }
+
+      setUsers(merged);
     } catch {
-      // Use fallback list
+      // Keep fallback list
     } finally {
       setIsLoading(false);
     }

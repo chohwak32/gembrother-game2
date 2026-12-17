@@ -1222,6 +1222,7 @@ export default {
           const res = await db.prepare('SELECT * FROM "' + table + '" LIMIT ?').bind(limit).all();
           const rows = res && res.results ? res.results : [];
           if (table === "users") {
+            await ensureUsersTable(db);
             const safeRows = rows.map(function (row) {
               const copy = Object.assign({}, row);
               delete copy.password_hash;
@@ -1653,19 +1654,25 @@ export default {
           const merged = new Map();
           for (const db of targets) {
             await ensureUsersTable(db);
-            const res = await db.prepare('SELECT * FROM "users" LIMIT 500').all();
+            const res = await db.prepare('SELECT * FROM "users" LIMIT 2000').all().catch(function () { return { results: [] }; });
             for (const row of (res && res.results ? res.results : [])) {
-              if (!row || !row.id) continue;
-              merged.set(String(row.id), {
-                id: row.id,
-                username: row.username || "",
-                nickname: row.nickname || row.username || "",
-                email: row.email || "",
-                role: row.role === "admin" ? "admin" : "user",
-                status: row.status === "suspended" ? "suspended" : "active",
-                createdAt: row.created_at ? new Date(Number(row.created_at)).toISOString() : new Date().toISOString(),
-                lastLoginAt: row.last_login_at ? new Date(Number(row.last_login_at)).toISOString() : undefined
-              });
+              if (!row) continue;
+              const dedupeKey = String(row.username || row.email || row.id || "").trim().toLowerCase();
+              if (!dedupeKey) continue;
+              const prev = merged.get(dedupeKey);
+              const nextItem = {
+                id: (prev && prev.id) || row.id || dedupeKey,
+                username: row.username || (prev && prev.username) || "",
+                nickname: row.nickname || row.username || (prev && prev.nickname) || "",
+                email: row.email || (prev && prev.email) || "",
+                role: (prev && prev.role === "admin") || row.role === "admin" ? "admin" : "user",
+                status: (prev && prev.status === "suspended") || row.status === "suspended" ? "suspended" : "active",
+                createdAt: (prev && prev.createdAt) || (row.created_at ? new Date(Number(row.created_at) || String(row.created_at)).toISOString() : new Date().toISOString()),
+                lastLoginAt: row.last_login_at
+                  ? new Date(Number(row.last_login_at) || String(row.last_login_at)).toISOString()
+                  : (prev && prev.lastLoginAt) || undefined
+              };
+              merged.set(dedupeKey, nextItem);
             }
           }
           const users = Array.from(merged.values()).sort(function (a, b) {
